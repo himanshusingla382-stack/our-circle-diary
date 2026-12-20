@@ -701,6 +701,50 @@
         return state.friends.find(f => f.id === id) || { id: 'unknown', name: 'Friend', color: '#8A7F76' };
       }
 
+      function getValidLikes(likesArr) {
+        if (!Array.isArray(likesArr)) return [];
+        const activeIds = new Set(state.friends.map(f => f.id));
+        return likesArr.filter(fid => activeIds.has(fid));
+      }
+
+      function scrubDeletedLikesFromEntries() {
+        const activeIds = new Set(state.friends.map(f => f.id));
+        const deletedMap = state.deletedFriendIds || {};
+        let scrubbed = false;
+        state.entries.forEach(entry => {
+          if (Array.isArray(entry.likes)) {
+            const clean = entry.likes.filter(fid => !deletedMap[fid] && activeIds.has(fid));
+            if (clean.length !== entry.likes.length) {
+              entry.likes = clean;
+              scrubbed = true;
+            }
+          }
+          if (Array.isArray(entry.comments)) {
+            entry.comments.forEach(c => {
+              if (Array.isArray(c.likes)) {
+                const clean = c.likes.filter(fid => !deletedMap[fid] && activeIds.has(fid));
+                if (clean.length !== c.likes.length) {
+                  c.likes = clean;
+                  scrubbed = true;
+                }
+              }
+              if (Array.isArray(c.replies)) {
+                c.replies.forEach(r => {
+                  if (Array.isArray(r.likes)) {
+                    const clean = r.likes.filter(fid => !deletedMap[fid] && activeIds.has(fid));
+                    if (clean.length !== r.likes.length) {
+                      r.likes = clean;
+                      scrubbed = true;
+                    }
+                  }
+                });
+              }
+            });
+          }
+        });
+        return scrubbed;
+      }
+
       function hasActiveProfile() {
         return Boolean(state.currentFriendId && state.friends.some(f => f.id === state.currentFriendId));
       }
@@ -978,9 +1022,10 @@
 
       function renderEntryCard(entry) {
         const author = getFriend(entry.authorId);
+        const isEntryOwner = Boolean(state.currentFriendId && entry.authorId === state.currentFriendId);
         const editor = entry.lastEditedBy ? getFriend(entry.lastEditedBy) : null;
         const activeName = hasActiveProfile() ? getFriend(state.currentFriendId).name : 'Friend';
-        const likes = Array.isArray(entry.likes) ? entry.likes : [];
+        const likes = getValidLikes(entry.likes);
         const likedByMe = state.currentFriendId ? likes.includes(state.currentFriendId) : false;
         const comments = Array.isArray(entry.comments) ? entry.comments : [];
         const photos = Array.isArray(entry.photos) ? entry.photos : [];
@@ -1019,7 +1064,7 @@
                 ${comments.map(c => {
                   const cAuthor = getFriend(c.authorId);
                   const isMyComment = state.currentFriendId && c.authorId === state.currentFriendId;
-                  const cLikes = Array.isArray(c.likes) ? c.likes : [];
+                  const cLikes = getValidLikes(c.likes);
                   const cLikedByMe = state.currentFriendId ? cLikes.includes(state.currentFriendId) : false;
                   const cReplies = Array.isArray(c.replies) ? c.replies : [];
                   const isEditingThis = editingTarget && editingTarget.type === 'comment' && editingTarget.entryId === entry.id && editingTarget.commentId === c.id;
@@ -1060,6 +1105,8 @@
                               </button>
                               ${isMyComment ? `
                                 <button type="button" data-edit-comment="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}" class="hover:text-[#292421] transition-colors">Edit</button>
+                              ` : ''}
+                              ${(isMyComment || isEntryOwner) ? `
                                 <button type="button" data-delete-comment="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}" class="hover:text-red-600 transition-colors">Delete</button>
                               ` : ''}
                             </div>
@@ -1090,7 +1137,7 @@
                           ${cReplies.map(r => {
                             const rAuthor = getFriend(r.authorId);
                             const isMyReply = state.currentFriendId && r.authorId === state.currentFriendId;
-                            const rLikes = Array.isArray(r.likes) ? r.likes : [];
+                            const rLikes = getValidLikes(r.likes);
                             const rLikedByMe = state.currentFriendId ? rLikes.includes(state.currentFriendId) : false;
                             const isEditingReply = editingTarget && editingTarget.type === 'reply' && editingTarget.entryId === entry.id && editingTarget.commentId === c.id && editingTarget.replyId === r.id;
                             return `
@@ -1125,6 +1172,8 @@
                                       </button>
                                       ${isMyReply ? `
                                         <button type="button" data-edit-reply="${escapeHtml(r.id)}" data-comment-id="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}" class="hover:text-[#292421] transition-colors">Edit</button>
+                                      ` : ''}
+                                      ${(isMyReply || isEntryOwner) ? `
                                         <button type="button" data-delete-reply="${escapeHtml(r.id)}" data-comment-id="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}" class="hover:text-red-600 transition-colors">Delete</button>
                                       ` : ''}
                                     </div>
@@ -1860,7 +1909,8 @@
       function openActivityModal(entryId) {
         const entry = state.entries.find(e => e.id === entryId);
         if (!entry) return;
-        const likes = Array.isArray(entry.likes) ? entry.likes : [];
+        const isOwner = Boolean(state.currentFriendId && entry.authorId === state.currentFriendId);
+        const likes = getValidLikes(entry.likes);
         const comments = Array.isArray(entry.comments) ? entry.comments : [];
         document.getElementById('activityModalSubtitle').textContent =
           (entry.title ? entry.title + ' · ' : '') + formatEntryDate(entry.date);
@@ -1869,9 +1919,12 @@
           ? `<div class="space-y-2">${likes.map(fid => {
               const f = getFriend(fid);
               return `
-                <div class="flex items-center gap-2.5">
-                  <span class="w-7 h-7 rounded-full text-white text-xs font-semibold flex items-center justify-center shrink-0" style="background:${escapeHtml(f.color)}">${escapeHtml(getInitials(f.name))}</span>
-                  <span class="text-sm font-medium text-[#292421]">${escapeHtml(f.name)}</span>
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-7 h-7 rounded-full text-white text-xs font-semibold flex items-center justify-center shrink-0" style="background:${escapeHtml(f.color)}">${escapeHtml(getInitials(f.name))}</span>
+                    <span class="text-sm font-medium text-[#292421] truncate">${escapeHtml(f.name)}</span>
+                  </div>
+                  ${isOwner ? `<button type="button" data-remove-entry-like="${escapeHtml(fid)}" data-entry-id="${escapeHtml(entry.id)}" class="px-2.5 py-1 rounded-full text-[11px] font-medium text-red-600 hover:bg-red-50 transition-colors shrink-0">Remove</button>` : ''}
                 </div>`;
             }).join('')}</div>`
           : '<p class="text-xs text-[#8A7F76]">No likes yet.</p>';
@@ -1879,13 +1932,17 @@
         const commentsHtml = comments.length
           ? `<div class="space-y-2.5">${comments.map(c => {
               const f = getFriend(c.authorId);
+              const canDel = isOwner || (state.currentFriendId && c.authorId === state.currentFriendId);
               return `
                 <div class="flex items-start gap-2.5 bg-[#FAF7F2] rounded-2xl px-3 py-2.5">
                   <span class="w-6 h-6 rounded-full text-white text-[10px] font-semibold flex items-center justify-center shrink-0 mt-0.5" style="background:${escapeHtml(f.color)}">${escapeHtml(getInitials(f.name))}</span>
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center justify-between gap-2">
-                      <span class="text-xs font-semibold text-[#292421]">${escapeHtml(f.name)}</span>
-                      <span class="text-[11px] text-[#8A7F76]">${escapeHtml(formatShortTime(c.createdAt))}</span>
+                      <span class="text-xs font-semibold text-[#292421] truncate">${escapeHtml(f.name)}</span>
+                      <div class="flex items-center gap-2 shrink-0">
+                        <span class="text-[11px] text-[#8A7F76]">${escapeHtml(formatShortTime(c.createdAt))}</span>
+                        ${canDel ? `<button type="button" data-activity-delete-comment="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}" class="text-[11px] font-medium text-red-600 hover:underline">Delete</button>` : ''}
+                      </div>
                     </div>
                     <p class="text-xs text-[#3F3833] mt-0.5 break-words">${escapeHtml(c.text)}</p>
                   </div>
@@ -2073,6 +2130,9 @@
             state.entries = Array.from(byId.values());
             changed = true;
           }
+        }
+        if (scrubDeletedLikesFromEntries()) {
+          changed = true;
         }
         return changed;
       }
@@ -2324,6 +2384,7 @@
           }
           state.deletedFriendIds[myId] = now;
           state.friends = state.friends.filter(f => f.id !== myId);
+          scrubDeletedLikesFromEntries();
 
           if (alsoDeleteEntries) {
             if (!state.deletedIds || typeof state.deletedIds !== 'object') {
@@ -2593,7 +2654,7 @@
             const eid = delCommentBtn.getAttribute('data-entry-id');
             const entry = state.entries.find(x => x.id === eid);
             const comment = entry && Array.isArray(entry.comments) ? entry.comments.find(c => c.id === cid) : null;
-            if (comment && comment.authorId === state.currentFriendId) {
+            if (comment && (comment.authorId === state.currentFriendId || entry.authorId === state.currentFriendId)) {
               pendingDeleteAction = { type: 'comment', entryId: eid, commentId: cid };
               document.getElementById('deleteModalTitle').textContent = 'Delete this comment?';
               document.getElementById('deleteModalMessage').textContent = 'This will permanently remove your comment and any replies under it.';
@@ -2678,7 +2739,7 @@
             const entry = state.entries.find(x => x.id === eid);
             const comment = entry && Array.isArray(entry.comments) ? entry.comments.find(c => c.id === cid) : null;
             const reply = comment && Array.isArray(comment.replies) ? comment.replies.find(r => r.id === rid) : null;
-            if (reply && reply.authorId === state.currentFriendId) {
+            if (reply && (reply.authorId === state.currentFriendId || entry.authorId === state.currentFriendId)) {
               pendingDeleteAction = { type: 'reply', entryId: eid, commentId: cid, replyId: rid };
               document.getElementById('deleteModalTitle').textContent = 'Delete this reply?';
               document.getElementById('deleteModalMessage').textContent = 'This will permanently remove your reply.';
@@ -2714,7 +2775,7 @@
             if (comment) {
               openCommentOrReplyActivity(
                 `Comment by ${getFriend(comment.authorId).name}`,
-                Array.isArray(comment.likes) ? comment.likes : [],
+                getValidLikes(comment.likes),
                 Array.isArray(comment.replies) ? comment.replies : []
               );
             }
@@ -2733,7 +2794,7 @@
               const subReplies = (comment.replies || []).filter(sr => sr.replyToReplyId === rid);
               openCommentOrReplyActivity(
                 `Reply by ${getFriend(reply.authorId).name}`,
-                Array.isArray(reply.likes) ? reply.likes : [],
+                getValidLikes(reply.likes),
                 subReplies
               );
             }
@@ -2857,7 +2918,36 @@
           document.getElementById('activityModal').classList.add('hidden');
         });
         document.getElementById('activityModal').addEventListener('click', (e) => {
-          if (e.target.id === 'activityModal') document.getElementById('activityModal').classList.add('hidden');
+          if (e.target.id === 'activityModal') {
+            document.getElementById('activityModal').classList.add('hidden');
+            return;
+          }
+          const remLikeBtn = e.target.closest('[data-remove-entry-like]');
+          if (remLikeBtn) {
+            const fid = remLikeBtn.getAttribute('data-remove-entry-like');
+            const eid = remLikeBtn.getAttribute('data-entry-id');
+            const entry = state.entries.find(x => x.id === eid);
+            if (entry && entry.authorId === state.currentFriendId) {
+              pendingDeleteAction = { type: 'entry_like', entryId: eid, friendId: fid, reopenActivity: true };
+              document.getElementById('deleteModalTitle').textContent = 'Remove this like?';
+              document.getElementById('deleteModalMessage').textContent = `Remove ${getFriend(fid).name}'s like from your memory?`;
+              document.getElementById('deleteModal').classList.remove('hidden');
+            }
+            return;
+          }
+          const delActCommentBtn = e.target.closest('[data-activity-delete-comment]');
+          if (delActCommentBtn) {
+            const cid = delActCommentBtn.getAttribute('data-activity-delete-comment');
+            const eid = delActCommentBtn.getAttribute('data-entry-id');
+            const entry = state.entries.find(x => x.id === eid);
+            const comment = entry && Array.isArray(entry.comments) ? entry.comments.find(c => c.id === cid) : null;
+            if (comment && (comment.authorId === state.currentFriendId || entry.authorId === state.currentFriendId)) {
+              pendingDeleteAction = { type: 'comment', entryId: eid, commentId: cid, reopenActivity: true };
+              document.getElementById('deleteModalTitle').textContent = 'Delete this comment?';
+              document.getElementById('deleteModalMessage').textContent = 'This will permanently remove this comment and any replies under it.';
+              document.getElementById('deleteModal').classList.remove('hidden');
+            }
+          }
         });
 
         document.getElementById('cancelDeleteBtn').addEventListener('click', () => {
@@ -2866,7 +2956,7 @@
         });
         document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
           if (pendingDeleteAction) {
-            const { type, entryId, commentId, replyId } = pendingDeleteAction;
+            const { type, entryId, commentId, replyId, friendId, reopenActivity } = pendingDeleteAction;
             if (type === 'entry') {
               if (!state.deletedIds || typeof state.deletedIds !== 'object') {
                 state.deletedIds = {};
@@ -2876,21 +2966,36 @@
               saveState(true);
               renderApp();
               showToast('Memory deleted for everyone');
+            } else if (type === 'entry_like') {
+              const entry = state.entries.find(x => x.id === entryId);
+              if (entry && entry.authorId === state.currentFriendId && Array.isArray(entry.likes)) {
+                entry.likes = entry.likes.filter(fid => fid !== friendId);
+                entry.updatedAt = Date.now();
+                saveState(true);
+                renderApp();
+                if (reopenActivity && !document.getElementById('activityModal').classList.contains('hidden')) {
+                  openActivityModal(entryId);
+                }
+                showToast('Like removed');
+              }
             } else if (type === 'comment') {
               const entry = state.entries.find(x => x.id === entryId);
               const comment = entry && Array.isArray(entry.comments) ? entry.comments.find(c => c.id === commentId) : null;
-              if (comment && comment.authorId === state.currentFriendId) {
+              if (comment && (comment.authorId === state.currentFriendId || entry.authorId === state.currentFriendId)) {
                 entry.comments = entry.comments.filter(c => c.id !== commentId);
                 entry.updatedAt = Date.now();
                 saveState(true);
                 renderApp();
+                if (reopenActivity && !document.getElementById('activityModal').classList.contains('hidden')) {
+                  openActivityModal(entryId);
+                }
                 showToast('Comment deleted');
               }
             } else if (type === 'reply') {
               const entry = state.entries.find(x => x.id === entryId);
               const comment = entry && Array.isArray(entry.comments) ? entry.comments.find(c => c.id === commentId) : null;
               const reply = comment && Array.isArray(comment.replies) ? comment.replies.find(r => r.id === replyId) : null;
-              if (reply && reply.authorId === state.currentFriendId) {
+              if (reply && (reply.authorId === state.currentFriendId || entry.authorId === state.currentFriendId)) {
                 comment.replies = comment.replies.filter(r => r.id !== replyId);
                 entry.updatedAt = Date.now();
                 saveState(true);
