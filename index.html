@@ -114,14 +114,20 @@
             <span id="activeFriendName" class="hidden sm:inline max-w-[90px] truncate">Set Profile</span>
             <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-[#6E655E] shrink-0"></i>
           </button>
-          <!-- Dropdown -->
+          <!-- My Profile Dropdown -->
           <div id="friendDropdown" class="hidden absolute right-0 mt-2 w-60 bg-white rounded-2xl border border-[#E9E2D7] shadow-xl py-2 z-40">
-            <div class="px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#8A7F76]">Writing &amp; Editing As</div>
-            <div id="friendListContainer" class="max-h-56 overflow-y-auto py-1"></div>
-            <div class="border-t border-[#F0EAE1] mt-1 pt-1 px-2">
-              <button id="openAddFriendBtn" type="button" class="w-full flex items-center gap-2 px-2.5 py-2 text-sm font-medium text-[#C86D51] hover:bg-[#FAF4F1] rounded-xl transition-colors">
-                <i data-lucide="user-plus" class="w-4 h-4"></i>
-                Add a Friend
+            <div class="px-3.5 py-2 border-b border-[#F0EAE1]">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-[#8A7F76]">Signed In As</div>
+              <div id="profileMenuSummary" class="mt-1.5 flex items-center gap-2.5"></div>
+            </div>
+            <div class="py-1 px-2 space-y-0.5">
+              <button id="openEditProfileBtn" type="button" class="w-full flex items-center gap-2 px-2.5 py-2 text-sm font-medium text-[#292421] hover:bg-[#FAF7F2] rounded-xl transition-colors">
+                <i data-lucide="user-pen" class="w-4 h-4 text-[#6E655E]"></i>
+                Edit My Profile
+              </button>
+              <button id="openDeleteAccountBtn" type="button" class="w-full flex items-center gap-2 px-2.5 py-2 text-sm font-medium text-red-600 hover:bg-red-50 rounded-xl transition-colors">
+                <i data-lucide="user-x" class="w-4 h-4"></i>
+                Delete My Account
               </button>
             </div>
           </div>
@@ -299,29 +305,45 @@
     </div>
   </div>
 
-  <!-- Add Friend Modal -->
-  <div id="addFriendModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <!-- Edit My Profile Modal -->
+  <div id="editProfileModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl border border-[#E9E2D7] shadow-2xl w-full max-w-sm p-6 animate-fade-up">
       <div class="flex items-center justify-between mb-4">
-        <h2 class="font-serif-title text-lg font-semibold">Add a Friend</h2>
-        <button id="closeAddFriendBtn" type="button" class="p-1.5 text-[#8A7F76] hover:text-[#292421] rounded-full">
+        <h2 class="font-serif-title text-lg font-semibold">Edit My Profile</h2>
+        <button id="closeEditProfileBtn" type="button" class="p-1.5 text-[#8A7F76] hover:text-[#292421] rounded-full">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <form id="addFriendForm" class="space-y-4">
+      <form id="editProfileForm" class="space-y-4">
         <div>
-          <label for="newFriendNameInput" class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E] mb-1.5">Friend's Name</label>
-          <input id="newFriendNameInput" type="text" required maxlength="24" placeholder="Enter name" class="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E9E2D7] rounded-xl text-sm focus:outline-none focus:bg-white focus:border-[#C86D51]" />
+          <label for="editProfileNameInput" class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E] mb-1.5">Your Name</label>
+          <input id="editProfileNameInput" type="text" required maxlength="24" placeholder="Enter your name" class="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E9E2D7] rounded-xl text-sm focus:outline-none focus:bg-white focus:border-[#C86D51]" />
         </div>
         <div>
           <label class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E] mb-2">Avatar Color</label>
           <div id="colorPickerRow" class="flex items-center gap-2.5 flex-wrap"></div>
         </div>
         <div class="flex justify-end gap-2 pt-2">
-          <button id="cancelAddFriendBtn" type="button" class="px-4 py-2 rounded-full border border-[#E9E2D7] text-sm font-medium">Cancel</button>
-          <button type="submit" class="px-4 py-2 rounded-full bg-[#C86D51] hover:bg-[#B15B41] text-white text-sm font-medium">Add &amp; Switch</button>
+          <button id="cancelEditProfileBtn" type="button" class="px-4 py-2 rounded-full border border-[#E9E2D7] text-sm font-medium">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-full bg-[#C86D51] hover:bg-[#B15B41] text-white text-sm font-medium">Save Profile</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Delete My Account Modal -->
+  <div id="deleteAccountModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-[#E9E2D7] shadow-2xl w-full max-w-sm p-6 animate-fade-up">
+      <h2 class="font-serif-title text-lg font-semibold text-[#292421] mb-1.5">Delete your account?</h2>
+      <p class="text-sm text-[#6E655E] mb-4">This permanently removes your profile from this shared diary on all devices.</p>
+      <label class="flex items-start gap-2.5 p-3 rounded-2xl bg-[#FAF7F2] border border-[#E9E2D7] mb-5 cursor-pointer">
+        <input id="deleteMyEntriesCheckbox" type="checkbox" class="mt-0.5 accent-red-600 rounded" />
+        <span class="text-xs text-[#3F3833] leading-relaxed">Also delete all diary memories I created</span>
+      </label>
+      <div class="flex justify-end gap-2">
+        <button id="cancelDeleteAccountBtn" type="button" class="px-4 py-2 rounded-full border border-[#E9E2D7] text-sm font-medium">Cancel</button>
+        <button id="confirmDeleteAccountBtn" type="button" class="px-4 py-2 rounded-full bg-red-600 hover:bg-red-700 text-white text-sm font-medium">Delete Account</button>
+      </div>
     </div>
   </div>
 
@@ -561,6 +583,7 @@
         friends: [],
         entries: [],
         deletedIds: {},
+        deletedFriendIds: {},
         syncConfig: {
           enabled: false,
           dbUrl: '',
@@ -615,6 +638,7 @@
                 friends: parsed.friends,
                 entries: parsed.entries,
                 deletedIds: (parsed.deletedIds && typeof parsed.deletedIds === 'object') ? parsed.deletedIds : {},
+                deletedFriendIds: (parsed.deletedFriendIds && typeof parsed.deletedFriendIds === 'object') ? parsed.deletedFriendIds : {},
                 syncConfig: parsed.syncConfig || { enabled: false, dbUrl: '', roomCode: '' }
               };
             }
@@ -839,23 +863,22 @@
           badge.textContent = 'Error';
         }
 
-        // Friend switcher dropdown list
-        const listContainer = document.getElementById('friendListContainer');
-        if (!state.friends.length) {
-          listContainer.innerHTML = '<p class="px-3.5 py-2 text-xs text-[#8A7F76]">No profiles yet — add yours below.</p>';
+        // My Profile dropdown summary
+        const summaryEl = document.getElementById('profileMenuSummary');
+        const editProfBtn = document.getElementById('openEditProfileBtn');
+        const delAccBtn = document.getElementById('openDeleteAccountBtn');
+        if (hasActiveProfile()) {
+          const me = getFriend(state.currentFriendId);
+          summaryEl.innerHTML = `
+            <span class="w-7 h-7 rounded-full text-white text-xs font-semibold flex items-center justify-center shrink-0" style="background:${escapeHtml(me.color)}">${escapeHtml(getInitials(me.name))}</span>
+            <span class="text-sm font-semibold text-[#292421] truncate">${escapeHtml(me.name)}</span>
+          `;
+          editProfBtn.classList.remove('hidden');
+          delAccBtn.classList.remove('hidden');
         } else {
-          listContainer.innerHTML = state.friends.map(f => {
-            const isCurrent = f.id === state.currentFriendId;
-            return `
-              <button type="button" data-select-friend="${escapeHtml(f.id)}" class="w-full flex items-center justify-between px-3.5 py-2 text-sm hover:bg-[#FAF7F2] transition-colors ${isCurrent ? 'font-semibold text-[#292421]' : 'text-[#574F49]'}">
-                <span class="flex items-center gap-2.5 truncate">
-                  <span class="w-6 h-6 rounded-full text-white text-[11px] font-semibold flex items-center justify-center shrink-0" style="background:${escapeHtml(f.color)}">${escapeHtml(getInitials(f.name))}</span>
-                  <span class="truncate">${escapeHtml(f.name)}</span>
-                </span>
-                ${isCurrent ? '<i data-lucide="check" class="w-4 h-4 text-[#C86D51] shrink-0"></i>' : ''}
-              </button>
-            `;
-          }).join('');
+          summaryEl.innerHTML = '<span class="text-xs text-[#8A7F76]">No profile set on this device</span>';
+          editProfBtn.classList.add('hidden');
+          delAccBtn.classList.add('hidden');
         }
 
         // Friend filter select
@@ -1698,10 +1721,37 @@
           changed = true;
         }
 
+        if (!state.deletedFriendIds || typeof state.deletedFriendIds !== 'object') {
+          state.deletedFriendIds = {};
+        }
+        if (remote.deletedFriendIds && typeof remote.deletedFriendIds === 'object') {
+          Object.keys(remote.deletedFriendIds).forEach(fid => {
+            const remoteTs = Number(remote.deletedFriendIds[fid]) || Date.now();
+            if (!state.deletedFriendIds[fid] || remoteTs > state.deletedFriendIds[fid]) {
+              state.deletedFriendIds[fid] = remoteTs;
+              changed = true;
+            }
+          });
+        }
+        const beforeFriendsLen = state.friends.length;
+        state.friends = state.friends.filter(f => f && f.id && !state.deletedFriendIds[f.id]);
+        if (state.friends.length !== beforeFriendsLen) {
+          changed = true;
+        }
+        if (state.currentFriendId && state.deletedFriendIds[state.currentFriendId]) {
+          state.currentFriendId = null;
+          changed = true;
+        }
+
         if (Array.isArray(remote.friends)) {
           remote.friends.forEach(rf => {
-            if (rf && rf.id && !state.friends.some(lf => lf.id === rf.id)) {
+            if (!rf || !rf.id || state.deletedFriendIds[rf.id]) return;
+            const localIdx = state.friends.findIndex(lf => lf.id === rf.id);
+            if (localIdx === -1) {
               state.friends.push(rf);
+              changed = true;
+            } else if ((rf.updatedAt || 0) > (state.friends[localIdx].updatedAt || 0)) {
+              state.friends[localIdx] = rf;
               changed = true;
             }
           });
@@ -1759,6 +1809,7 @@
             friends: state.friends,
             entries: state.entries,
             deletedIds: state.deletedIds || {},
+            deletedFriendIds: state.deletedFriendIds || {},
             updatedAt: Date.now()
           };
           const res = await fetch(endpoint, {
@@ -1878,14 +1929,9 @@
           e.preventDefault();
           const name = document.getElementById('onboardNameInput').value.trim();
           if (!name) return;
-          const existing = state.friends.find(f => f.name.toLowerCase() === name.toLowerCase());
-          if (existing) {
-            state.currentFriendId = existing.id;
-          } else {
-            const profile = { id: generateId('f'), name, color: onboardColor };
-            state.friends.push(profile);
-            state.currentFriendId = profile.id;
-          }
+          const profile = { id: generateId('f'), name, color: onboardColor, updatedAt: Date.now() };
+          state.friends.push(profile);
+          state.currentFriendId = profile.id;
           saveState(true);
           document.getElementById('onboardingModal').classList.add('hidden');
           renderApp();
@@ -1905,18 +1951,15 @@
           }
         });
 
-        // Select friend from dropdown
-        document.getElementById('friendListContainer').addEventListener('click', (e) => {
-          const btn = e.target.closest('[data-select-friend]');
-          if (!btn) return;
-          state.currentFriendId = btn.getAttribute('data-select-friend');
-          saveState(false);
-          friendDropdown.classList.add('hidden');
-          renderApp();
-          showToast(`Switched to ${getFriend(state.currentFriendId).name}`);
+        // If no profile is set yet, clicking profile pill opens onboarding directly
+        friendMenuBtn.addEventListener('click', () => {
+          if (!hasActiveProfile()) {
+            friendDropdown.classList.add('hidden');
+            openOnboardingModal();
+          }
         });
 
-        // Add Friend modal
+        // Edit My Profile modal
         const colorRow = document.getElementById('colorPickerRow');
         function renderColorPicker() {
           colorRow.innerHTML = AVATAR_COLORS.map(c => `
@@ -1932,28 +1975,78 @@
           renderColorPicker();
         });
 
-        document.getElementById('openAddFriendBtn').addEventListener('click', () => {
+        document.getElementById('openEditProfileBtn').addEventListener('click', () => {
           friendDropdown.classList.add('hidden');
-          document.getElementById('newFriendNameInput').value = '';
-          selectedFriendColor = AVATAR_COLORS[state.friends.length % AVATAR_COLORS.length];
+          if (!hasActiveProfile()) {
+            openOnboardingModal();
+            return;
+          }
+          const me = getFriend(state.currentFriendId);
+          document.getElementById('editProfileNameInput').value = me.name || '';
+          selectedFriendColor = me.color || AVATAR_COLORS[0];
           renderColorPicker();
-          document.getElementById('addFriendModal').classList.remove('hidden');
-          document.getElementById('newFriendNameInput').focus();
+          document.getElementById('editProfileModal').classList.remove('hidden');
+          document.getElementById('editProfileNameInput').focus();
         });
-        const closeAddFriend = () => document.getElementById('addFriendModal').classList.add('hidden');
-        document.getElementById('closeAddFriendBtn').addEventListener('click', closeAddFriend);
-        document.getElementById('cancelAddFriendBtn').addEventListener('click', closeAddFriend);
-        document.getElementById('addFriendForm').addEventListener('submit', (e) => {
+        const closeEditProfile = () => document.getElementById('editProfileModal').classList.add('hidden');
+        document.getElementById('closeEditProfileBtn').addEventListener('click', closeEditProfile);
+        document.getElementById('cancelEditProfileBtn').addEventListener('click', closeEditProfile);
+        document.getElementById('editProfileForm').addEventListener('submit', (e) => {
           e.preventDefault();
-          const name = document.getElementById('newFriendNameInput').value.trim();
-          if (!name) return;
-          const newFriend = { id: generateId('f'), name, color: selectedFriendColor };
-          state.friends.push(newFriend);
-          state.currentFriendId = newFriend.id;
+          const name = document.getElementById('editProfileNameInput').value.trim();
+          if (!name || !hasActiveProfile()) return;
+          const me = state.friends.find(f => f.id === state.currentFriendId);
+          if (me) {
+            me.name = name;
+            me.color = selectedFriendColor;
+            me.updatedAt = Date.now();
+          }
           saveState(true);
-          closeAddFriend();
+          closeEditProfile();
           renderApp();
-          showToast(`${name} joined the diary!`, 'success');
+          showToast('Profile updated!', 'success');
+        });
+
+        // Delete My Account modal
+        document.getElementById('openDeleteAccountBtn').addEventListener('click', () => {
+          friendDropdown.classList.add('hidden');
+          if (!hasActiveProfile()) return;
+          document.getElementById('deleteMyEntriesCheckbox').checked = false;
+          document.getElementById('deleteAccountModal').classList.remove('hidden');
+        });
+        document.getElementById('cancelDeleteAccountBtn').addEventListener('click', () => {
+          document.getElementById('deleteAccountModal').classList.add('hidden');
+        });
+        document.getElementById('confirmDeleteAccountBtn').addEventListener('click', () => {
+          if (!hasActiveProfile()) return;
+          const myId = state.currentFriendId;
+          const alsoDeleteEntries = document.getElementById('deleteMyEntriesCheckbox').checked;
+          const now = Date.now();
+
+          if (!state.deletedFriendIds || typeof state.deletedFriendIds !== 'object') {
+            state.deletedFriendIds = {};
+          }
+          state.deletedFriendIds[myId] = now;
+          state.friends = state.friends.filter(f => f.id !== myId);
+
+          if (alsoDeleteEntries) {
+            if (!state.deletedIds || typeof state.deletedIds !== 'object') {
+              state.deletedIds = {};
+            }
+            state.entries.forEach(entry => {
+              if (entry.authorId === myId) {
+                state.deletedIds[entry.id] = now;
+              }
+            });
+            state.entries = state.entries.filter(entry => entry.authorId !== myId);
+          }
+
+          state.currentFriendId = null;
+          document.getElementById('deleteAccountModal').classList.add('hidden');
+          saveState(true);
+          renderApp();
+          showToast('Your account has been deleted');
+          openOnboardingModal();
         });
 
         // Rename Diary
@@ -2266,6 +2359,7 @@
             friends: state.friends,
             entries: state.entries,
             deletedIds: state.deletedIds || {},
+            deletedFriendIds: state.deletedFriendIds || {},
             exportedAt: new Date().toISOString()
           };
           const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -2323,7 +2417,8 @@
             closePhotoEditor();
             closeLightbox();
             closeEntryModal();
-            document.getElementById('addFriendModal').classList.add('hidden');
+            document.getElementById('editProfileModal').classList.add('hidden');
+            document.getElementById('deleteAccountModal').classList.add('hidden');
             document.getElementById('renameDiaryModal').classList.add('hidden');
             document.getElementById('deleteModal').classList.add('hidden');
             document.getElementById('syncModal').classList.add('hidden');
