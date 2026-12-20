@@ -560,6 +560,7 @@
         currentFriendId: null,
         friends: [],
         entries: [],
+        deletedIds: {},
         syncConfig: {
           enabled: false,
           dbUrl: '',
@@ -581,6 +582,7 @@
       let lightboxItems = [];
       let lightboxIndex = 0;
       let syncPollTimer = null;
+      let isPushing = false;
       let deferredInstallPrompt = null;
 
       // Apply invite link params (?db=...&room=...) if present
@@ -612,6 +614,7 @@
                 currentFriendId: parsed.currentFriendId || parsed.friends[0]?.id || null,
                 friends: parsed.friends,
                 entries: parsed.entries,
+                deletedIds: (parsed.deletedIds && typeof parsed.deletedIds === 'object') ? parsed.deletedIds : {},
                 syncConfig: parsed.syncConfig || { enabled: false, dbUrl: '', roomCode: '' }
               };
             }
@@ -1668,6 +1671,28 @@
         if (!remote || typeof remote !== 'object') return false;
         let changed = false;
 
+        if (!state.deletedIds || typeof state.deletedIds !== 'object') {
+          state.deletedIds = {};
+        }
+
+        // 1. Merge deleted entry tombstones from remote
+        if (remote.deletedIds && typeof remote.deletedIds === 'object') {
+          Object.keys(remote.deletedIds).forEach(id => {
+            const remoteTs = Number(remote.deletedIds[id]) || Date.now();
+            if (!state.deletedIds[id] || remoteTs > state.deletedIds[id]) {
+              state.deletedIds[id] = remoteTs;
+              changed = true;
+            }
+          });
+        }
+
+        // 2. Remove any local entries that have been deleted on any device
+        const beforeLen = state.entries.length;
+        state.entries = state.entries.filter(e => e && e.id && !state.deletedIds[e.id]);
+        if (state.entries.length !== beforeLen) {
+          changed = true;
+        }
+
         if (remote.diaryTitle && remote.diaryTitle !== state.diaryTitle) {
           state.diaryTitle = remote.diaryTitle;
           changed = true;
@@ -1682,18 +1707,25 @@
           });
         }
 
-        if (Array.isArray(remote.entries)) {
+        // 3. Merge non-deleted remote entries by latest updatedAt
+        const remoteEntries = Array.isArray(remote.entries)
+          ? remote.entries
+          : (remote.entries && typeof remote.entries === 'object' ? Object.values(remote.entries) : []);
+
+        if (remoteEntries.length) {
           const byId = new Map(state.entries.map(e => [e.id, e]));
-          remote.entries.forEach(re => {
-            if (!re || !re.id) return;
+          let entriesChanged = false;
+          remoteEntries.forEach(re => {
+            if (!re || !re.id || state.deletedIds[re.id]) return;
             const local = byId.get(re.id);
             if (!local || (re.updatedAt || 0) > (local.updatedAt || 0)) {
               byId.set(re.id, re);
-              changed = true;
+              entriesChanged = true;
             }
           });
-          if (changed) {
+          if (entriesChanged) {
             state.entries = Array.from(byId.values());
+            changed = true;
           }
         }
         return changed;
@@ -1702,13 +1734,31 @@
       async function pushToCloud() {
         const endpoint = buildFirebaseEndpoint(state.syncConfig.dbUrl, state.syncConfig.roomCode);
         if (!endpoint) return;
+        isPushing = true;
         syncStatus = 'syncing';
         renderHeader();
         try {
+          // Pull latest first so concurrent edits/deletes from other friends are preserved
+          try {
+            const getRes = await fetch(endpoint);
+            if (getRes.ok) {
+              const latestRemote = await getRes.json();
+              if (latestRemote) {
+                const merged = mergeRemoteData(latestRemote);
+                if (merged) {
+                  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+                }
+              }
+            }
+          } catch (e) {
+            // Proceed with push even if pre-merge fetch fails
+          }
+
           const payload = {
             diaryTitle: state.diaryTitle,
             friends: state.friends,
             entries: state.entries,
+            deletedIds: state.deletedIds || {},
             updatedAt: Date.now()
           };
           const res = await fetch(endpoint, {
@@ -1722,11 +1772,14 @@
         } catch (err) {
           syncStatus = 'error';
           showSyncError('Could not reach Firebase URL. Check that the URL starts with https:// and Database rules allow read/write.');
+        } finally {
+          isPushing = false;
         }
-        renderHeader();
+        renderApp();
       }
 
       async function pullFromCloud(silent = true) {
+        if (isPushing) return;
         const endpoint = buildFirebaseEndpoint(state.syncConfig.dbUrl, state.syncConfig.roomCode);
         if (!endpoint) return;
         if (!silent) {
@@ -1737,13 +1790,14 @@
           const res = await fetch(endpoint);
           if (!res.ok) throw new Error('HTTP ' + res.status);
           const remote = await res.json();
+          if (isPushing) return;
           if (remote) {
             const changed = mergeRemoteData(remote);
             if (changed) {
               saveState(false);
               renderApp();
             }
-          } else if (state.entries.length || state.friends.length) {
+          } else if (state.entries.length || state.friends.length || Object.keys(state.deletedIds || {}).length) {
             await pushToCloud();
           }
           syncStatus = 'synced';
@@ -2153,10 +2207,14 @@
         });
         document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
           if (pendingDeleteEntryId) {
+            if (!state.deletedIds || typeof state.deletedIds !== 'object') {
+              state.deletedIds = {};
+            }
+            state.deletedIds[pendingDeleteEntryId] = Date.now();
             state.entries = state.entries.filter(x => x.id !== pendingDeleteEntryId);
             saveState(true);
             renderApp();
-            showToast('Memory deleted');
+            showToast('Memory deleted for everyone');
           }
           pendingDeleteEntryId = null;
           document.getElementById('deleteModal').classList.add('hidden');
@@ -2207,6 +2265,7 @@
             diaryTitle: state.diaryTitle,
             friends: state.friends,
             entries: state.entries,
+            deletedIds: state.deletedIds || {},
             exportedAt: new Date().toISOString()
           };
           const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
