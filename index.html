@@ -175,9 +175,6 @@
           </div>
         </div>
       </div>
-
-      <!-- Tag Pills -->
-      <div id="tagFilterBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
     </section>
 
     <!-- Timeline Container -->
@@ -260,31 +257,19 @@
             <input id="entryDateInput" type="date" required class="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E9E2D7] rounded-xl text-sm focus:outline-none focus:bg-white focus:border-[#C86D51]" />
           </div>
           <div>
-            <label for="entryTagInput" class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E] mb-1.5">Category</label>
-            <select id="entryTagInput" class="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E9E2D7] rounded-xl text-sm focus:outline-none focus:bg-white focus:border-[#C86D51]">
-              <option value="Hangout">Hangout</option>
-              <option value="Road Trip">Road Trip</option>
-              <option value="Food & Cafe">Food &amp; Cafe</option>
-              <option value="Milestone">Milestone</option>
-              <option value="Everyday">Everyday</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <div class="sm:col-span-2">
-            <label for="entryTitleInput" class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E] mb-1.5">Title</label>
-            <input id="entryTitleInput" type="text" required placeholder="e.g., Sunset chai on the terrace" class="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E9E2D7] rounded-xl text-sm focus:outline-none focus:bg-white focus:border-[#C86D51]" />
-          </div>
-          <div>
             <label for="entryLocationInput" class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E] mb-1.5">Location (optional)</label>
             <input id="entryLocationInput" type="text" placeholder="e.g., Chandigarh" class="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E9E2D7] rounded-xl text-sm focus:outline-none focus:bg-white focus:border-[#C86D51]" />
           </div>
         </div>
 
         <div>
-          <label for="entryBodyInput" class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E] mb-1.5">Memory / Story</label>
-          <textarea id="entryBodyInput" rows="4" required placeholder="Write what happened, inside jokes, highlights..." class="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E9E2D7] rounded-xl text-sm leading-relaxed focus:outline-none focus:bg-white focus:border-[#C86D51] resize-y"></textarea>
+          <label for="entryTitleInput" class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E] mb-1.5">Title (optional)</label>
+          <input id="entryTitleInput" type="text" placeholder="e.g., Sunset chai on the terrace" class="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E9E2D7] rounded-xl text-sm focus:outline-none focus:bg-white focus:border-[#C86D51]" />
+        </div>
+
+        <div>
+          <label for="entryBodyInput" class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E] mb-1.5">Memory / Story (optional)</label>
+          <textarea id="entryBodyInput" rows="4" placeholder="Write what happened, inside jokes, highlights..." class="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E9E2D7] rounded-xl text-sm leading-relaxed focus:outline-none focus:bg-white focus:border-[#C86D51] resize-y"></textarea>
         </div>
 
         <!-- Photos Upload Area -->
@@ -481,16 +466,7 @@
   <script>
     (function () {
       const STORAGE_KEY = 'our_circle_shared_diary_v2';
-      const TAGS = ['All', 'Hangout', 'Road Trip', 'Food & Cafe', 'Milestone', 'Everyday'];
       const AVATAR_COLORS = ['#C86D51', '#3B7A57', '#4A6FA5', '#9B5DE5', '#D97706', '#0D9488', '#DB2777'];
-
-      const TAG_STYLES = {
-        'Hangout': 'bg-orange-50 text-orange-800 border-orange-200',
-        'Road Trip': 'bg-emerald-50 text-emerald-800 border-emerald-200',
-        'Food & Cafe': 'bg-amber-50 text-amber-800 border-amber-200',
-        'Milestone': 'bg-purple-50 text-purple-800 border-purple-200',
-        'Everyday': 'bg-sky-50 text-sky-800 border-sky-200'
-      };
 
       const DEFAULT_STATE = {
         diaryTitle: 'Our Circle',
@@ -507,7 +483,6 @@
       // App State
       let state = loadState();
       let viewMode = 'timeline';
-      let activeTag = 'All';
       let filterFriend = 'all';
       let searchQuery = '';
       let sortOrder = 'desc';
@@ -716,12 +691,11 @@
         const q = searchQuery.trim().toLowerCase();
         return state.entries
           .filter(entry => {
-            if (activeTag !== 'All' && entry.tag !== activeTag) return false;
             if (filterFriend !== 'all' && entry.authorId !== filterFriend && entry.lastEditedBy !== filterFriend) return false;
             if (q) {
               const authorName = getFriend(entry.authorId).name.toLowerCase();
               const captions = (entry.photos || []).map(p => p.caption || '').join(' ').toLowerCase();
-              const haystack = `${entry.title} ${entry.body} ${entry.location || ''} ${entry.tag} ${authorName} ${captions}`.toLowerCase();
+              const haystack = `${entry.title} ${entry.body} ${entry.location || ''} ${authorName} ${captions}`.toLowerCase();
               if (!haystack.includes(q)) return false;
             }
             return true;
@@ -803,20 +777,6 @@
         filterFriend = filterSelect.value;
       }
 
-      function renderTagBar() {
-        const bar = document.getElementById('tagFilterBar');
-        bar.innerHTML = TAGS.map(tag => {
-          const active = activeTag === tag;
-          return `
-            <button type="button" data-tag="${escapeHtml(tag)}" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-              active
-                ? 'bg-[#292421] text-white border-[#292421]'
-                : 'bg-white text-[#574F49] border-[#E9E2D7] hover:border-[#C86D51]'
-            }">${escapeHtml(tag)}</button>
-          `;
-        }).join('');
-      }
-
       function renderTimeline(entries) {
         const container = document.getElementById('timelineContainer');
         if (!entries.length) {
@@ -853,7 +813,6 @@
         const author = getFriend(entry.authorId);
         const editor = entry.lastEditedBy ? getFriend(entry.lastEditedBy) : null;
         const activeName = hasActiveProfile() ? getFriend(state.currentFriendId).name : 'Friend';
-        const tagClass = TAG_STYLES[entry.tag] || 'bg-stone-100 text-stone-700 border-stone-200';
         const likes = Array.isArray(entry.likes) ? entry.likes : [];
         const likedByMe = state.currentFriendId ? likes.includes(state.currentFriendId) : false;
         const comments = Array.isArray(entry.comments) ? entry.comments : [];
@@ -943,7 +902,6 @@
               </div>
 
               <div class="flex items-center gap-1 shrink-0">
-                <span class="hidden sm:inline-flex px-2.5 py-1 rounded-full text-[11px] font-medium border ${tagClass}">${escapeHtml(entry.tag)}</span>
                 <button type="button" data-edit-entry="${escapeHtml(entry.id)}" title="Edit memory (anyone can edit)" class="p-2 text-[#6E655E] hover:text-[#C86D51] hover:bg-[#FAF4F1] rounded-full transition-colors">
                   <i data-lucide="edit-3" class="w-4 h-4"></i>
                 </button>
@@ -954,13 +912,12 @@
             </div>
 
             <!-- Entry Content -->
+            ${(entry.title || entry.body) ? `
             <div class="mt-3.5">
-              <div class="flex items-center gap-2 mb-1.5">
-                <h3 class="font-serif-title text-xl font-semibold text-[#292421] leading-snug">${escapeHtml(entry.title)}</h3>
-              </div>
-              <span class="inline-flex sm:hidden mb-2 px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${tagClass}">${escapeHtml(entry.tag)}</span>
-              <p class="text-sm sm:text-[15px] text-[#3F3833] leading-relaxed whitespace-pre-line break-words">${escapeHtml(entry.body)}</p>
+              ${entry.title ? `<div class="flex items-center gap-2 mb-1.5"><h3 class="font-serif-title text-xl font-semibold text-[#292421] leading-snug">${escapeHtml(entry.title)}</h3></div>` : ''}
+              ${entry.body ? `<p class="text-sm sm:text-[15px] text-[#3F3833] leading-relaxed whitespace-pre-line break-words">${escapeHtml(entry.body)}</p>` : ''}
             </div>
+            ` : ''}
 
             <!-- Photos -->
             ${photoGridHtml}
@@ -1000,8 +957,8 @@
               entryId: entry.id,
               photoIdx: idx,
               dataUrl: photo.dataUrl,
-              caption: photo.caption || entry.title,
-              title: entry.title,
+              caption: photo.caption || entry.title || formatEntryDate(entry.date),
+              title: entry.title || formatEntryDate(entry.date),
               date: formatEntryDate(entry.date),
               author: getFriend(entry.authorId).name
             });
@@ -1041,7 +998,6 @@
 
       function renderApp() {
         renderHeader();
-        renderTagBar();
         const filtered = getFilteredEntries();
         const timelineEl = document.getElementById('timelineContainer');
         const galleryEl = document.getElementById('galleryContainer');
@@ -1070,7 +1026,7 @@
             ? 'No memories match your filter'
             : 'Your shared diary is ready';
           document.getElementById('emptyStateSubtitle').textContent = isFiltered
-            ? 'Try clearing your search or category filter to view all saved memories.'
+            ? 'Try clearing your search or friend filter to view all saved memories.'
             : 'Start by writing your first memory with photos and dates, or connect cloud sync so your friends can write together.';
           document.getElementById('resetFiltersBtn').classList.toggle('hidden', !isFiltered);
           document.getElementById('emptySyncBtn').classList.toggle('hidden', isFiltered || state.syncConfig.enabled);
@@ -1158,7 +1114,6 @@
           document.getElementById('entryModalSubtitle').textContent =
             `Originally by ${getFriend(entry.authorId).name} · Editing as ${activeFriend.name}`;
           document.getElementById('entryDateInput').value = entry.date || todayISO();
-          document.getElementById('entryTagInput').value = entry.tag || 'Hangout';
           document.getElementById('entryTitleInput').value = entry.title || '';
           document.getElementById('entryLocationInput').value = entry.location || '';
           document.getElementById('entryBodyInput').value = entry.body || '';
@@ -1167,7 +1122,6 @@
           document.getElementById('entryModalTitle').textContent = 'New Diary Entry';
           document.getElementById('entryModalSubtitle').textContent = `Posting as ${activeFriend.name}`;
           document.getElementById('entryDateInput').value = todayISO();
-          document.getElementById('entryTagInput').value = 'Hangout';
           document.getElementById('entryTitleInput').value = '';
           document.getElementById('entryLocationInput').value = '';
           document.getElementById('entryBodyInput').value = '';
@@ -1190,8 +1144,8 @@
         if (!entry || !entry.photos || !entry.photos.length) return;
         lightboxItems = entry.photos.map(p => ({
           dataUrl: p.dataUrl,
-          caption: p.caption || entry.title,
-          meta: `${entry.title} · ${formatEntryDate(entry.date)} · by ${getFriend(entry.authorId).name}`
+          caption: p.caption || entry.title || '',
+          meta: `${entry.title ? entry.title + ' · ' : ''}${formatEntryDate(entry.date)} · by ${getFriend(entry.authorId).name}`
         }));
         lightboxIndex = Math.max(0, Math.min(photoIdx, lightboxItems.length - 1));
         updateLightboxUI();
@@ -1505,15 +1459,8 @@
           viewMode = 'gallery';
           renderApp();
         });
-        document.getElementById('tagFilterBar').addEventListener('click', (e) => {
-          const btn = e.target.closest('[data-tag]');
-          if (!btn) return;
-          activeTag = btn.getAttribute('data-tag');
-          renderApp();
-        });
         document.getElementById('resetFiltersBtn').addEventListener('click', () => {
           searchQuery = '';
-          activeTag = 'All';
           filterFriend = 'all';
           document.getElementById('searchInput').value = '';
           renderApp();
@@ -1570,18 +1517,19 @@
           if (!ensureProfile()) return;
           const id = document.getElementById('entryIdInput').value;
           const date = document.getElementById('entryDateInput').value || todayISO();
-          const tag = document.getElementById('entryTagInput').value;
           const title = document.getElementById('entryTitleInput').value.trim();
           const location = document.getElementById('entryLocationInput').value.trim();
           const body = document.getElementById('entryBodyInput').value.trim();
-          if (!title || !body) return;
+          if (!title && !body && draftPhotos.length === 0) {
+            showToast('Add a title, a note, or at least one photo to save.', 'error');
+            return;
+          }
 
           const now = Date.now();
           if (id) {
             const existing = state.entries.find(item => item.id === id);
             if (existing) {
               existing.date = date;
-              existing.tag = tag;
               existing.title = title;
               existing.location = location;
               existing.body = body;
@@ -1594,7 +1542,6 @@
             state.entries.unshift({
               id: generateId('e'),
               date,
-              tag,
               title,
               location,
               body,
@@ -1628,7 +1575,7 @@
             pendingDeleteEntryId = delBtn.getAttribute('data-delete-entry');
             const entry = state.entries.find(x => x.id === pendingDeleteEntryId);
             document.getElementById('deleteModalMessage').textContent =
-              entry ? `Delete "${entry.title}" and its photos?` : 'Delete this entry?';
+              entry && entry.title ? `Delete "${entry.title}" and its photos?` : 'Delete this memory and its photos?';
             document.getElementById('deleteModal').classList.remove('hidden');
             return;
           }
