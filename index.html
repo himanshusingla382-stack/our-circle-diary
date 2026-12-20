@@ -115,10 +115,14 @@
             <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-[#6E655E] shrink-0"></i>
           </button>
           <!-- My Profile Dropdown -->
-          <div id="friendDropdown" class="hidden absolute right-0 mt-2 w-60 bg-white rounded-2xl border border-[#E9E2D7] shadow-xl py-2 z-40">
+          <div id="friendDropdown" class="hidden absolute right-0 mt-2 w-64 bg-white rounded-2xl border border-[#E9E2D7] shadow-xl py-2 z-40">
             <div class="px-3.5 py-2 border-b border-[#F0EAE1]">
               <div class="text-[11px] font-semibold uppercase tracking-wider text-[#8A7F76]">Signed In As</div>
               <div id="profileMenuSummary" class="mt-1.5 flex items-center gap-2.5"></div>
+            </div>
+            <div class="px-3.5 py-2 border-b border-[#F0EAE1]">
+              <div id="friendsListHeading" class="text-[11px] font-semibold uppercase tracking-wider text-[#8A7F76] mb-1.5">Friends in This Diary</div>
+              <div id="friendsReadOnlyList" class="max-h-40 overflow-y-auto space-y-1.5"></div>
             </div>
             <div class="py-1 px-2 space-y-0.5">
               <button id="openEditProfileBtn" type="button" class="w-full flex items-center gap-2 px-2.5 py-2 text-sm font-medium text-[#292421] hover:bg-[#FAF7F2] rounded-xl transition-colors">
@@ -879,6 +883,27 @@
           summaryEl.innerHTML = '<span class="text-xs text-[#8A7F76]">No profile set on this device</span>';
           editProfBtn.classList.add('hidden');
           delAccBtn.classList.add('hidden');
+        }
+
+        // Read-only Friends List (view members without switching accounts)
+        const friendsHeading = document.getElementById('friendsListHeading');
+        const friendsListEl = document.getElementById('friendsReadOnlyList');
+        friendsHeading.textContent = `Friends in This Diary (${state.friends.length})`;
+        if (!state.friends.length) {
+          friendsListEl.innerHTML = '<p class="text-xs text-[#8A7F76]">No members yet.</p>';
+        } else {
+          friendsListEl.innerHTML = state.friends.map(f => {
+            const isMe = f.id === state.currentFriendId;
+            return `
+              <div class="flex items-center justify-between gap-2 py-0.5">
+                <span class="flex items-center gap-2 min-w-0">
+                  <span class="w-6 h-6 rounded-full text-white text-[10px] font-semibold flex items-center justify-center shrink-0" style="background:${escapeHtml(f.color)}">${escapeHtml(getInitials(f.name))}</span>
+                  <span class="text-sm text-[#3F3833] truncate">${escapeHtml(f.name)}</span>
+                </span>
+                ${isMe ? '<span class="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-[#FAF4F1] text-[#C86D51] shrink-0">You</span>' : ''}
+              </div>
+            `;
+          }).join('');
         }
 
         // Friend filter select
