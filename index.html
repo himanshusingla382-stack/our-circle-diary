@@ -440,6 +440,93 @@
     </div>
   </div>
 
+  <!-- Photo Editor Modal (Crop, Draw, Text, Stickers) -->
+  <div id="photoEditorModal" class="hidden fixed inset-0 z-[60] bg-black/90 backdrop-blur-xs flex flex-col">
+    <!-- Top Bar -->
+    <div class="px-3 sm:px-5 py-3 bg-[#1E1A18] border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+      <button id="closePhotoEditorBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium transition-colors">
+        <i data-lucide="x" class="w-4 h-4"></i>
+        <span>Cancel</span>
+      </button>
+      <div class="flex items-center gap-1.5">
+        <button id="editorUndoBtn" type="button" title="Undo" class="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">
+          <i data-lucide="undo-2" class="w-4 h-4"></i>
+        </button>
+        <button id="editorResetBtn" type="button" title="Reset edits" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition-colors">Reset</button>
+      </div>
+      <button id="savePhotoEditorBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#C86D51] hover:bg-[#B15B41] text-white text-xs sm:text-sm font-medium shadow-sm transition-colors">
+        <i data-lucide="check" class="w-4 h-4"></i>
+        <span>Save</span>
+      </button>
+    </div>
+
+    <!-- Canvas Stage -->
+    <div id="editorStage" class="flex-1 min-h-0 flex items-center justify-center p-3 sm:p-5 overflow-hidden select-none">
+      <canvas id="editorCanvas" class="max-w-full max-h-full rounded-xl shadow-2xl touch-none cursor-crosshair bg-black/40"></canvas>
+    </div>
+
+    <!-- Sub-Tool Options Panel -->
+    <div id="editorOptionsBar" class="px-3 sm:px-5 py-2.5 bg-[#25201D] border-t border-white/10 text-white shrink-0">
+      <!-- Crop Controls -->
+      <div id="editorOptCrop" class="hidden flex items-center justify-center gap-2 flex-wrap">
+        <span class="text-xs text-white/70 mr-1">Drag on photo to select area</span>
+        <button type="button" data-crop-ratio="free" class="px-2.5 py-1 rounded-full text-xs font-medium bg-white/15 hover:bg-white/25">Free</button>
+        <button type="button" data-crop-ratio="1" class="px-2.5 py-1 rounded-full text-xs font-medium bg-white/15 hover:bg-white/25">1:1</button>
+        <button type="button" data-crop-ratio="1.333" class="px-2.5 py-1 rounded-full text-xs font-medium bg-white/15 hover:bg-white/25">4:3</button>
+        <button type="button" data-crop-ratio="1.777" class="px-2.5 py-1 rounded-full text-xs font-medium bg-white/15 hover:bg-white/25">16:9</button>
+        <button id="applyCropBtn" type="button" class="px-3.5 py-1 rounded-full text-xs font-semibold bg-[#C86D51] hover:bg-[#B15B41] text-white">Apply Crop</button>
+      </div>
+
+      <!-- Draw Controls -->
+      <div id="editorOptDraw" class="hidden flex items-center justify-center gap-3 flex-wrap">
+        <div id="editorDrawColors" class="flex items-center gap-1.5"></div>
+        <label class="flex items-center gap-2 text-xs text-white/80">
+          <span>Size</span>
+          <input id="editorBrushSize" type="range" min="2" max="24" value="6" class="w-24 accent-[#C86D51]" />
+        </label>
+      </div>
+
+      <!-- Text Controls -->
+      <div id="editorOptText" class="hidden flex items-center justify-center gap-2 flex-wrap">
+        <input id="editorTextInput" type="text" placeholder="Type text..." maxlength="60" class="px-3 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs sm:text-sm text-white placeholder-white/50 focus:outline-none focus:border-[#C86D51] w-40 sm:w-52" />
+        <div id="editorTextColors" class="flex items-center gap-1.5"></div>
+        <select id="editorTextSize" class="px-2 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs text-white focus:outline-none">
+          <option value="28" class="text-black">Small</option>
+          <option value="42" selected class="text-black">Medium</option>
+          <option value="60" class="text-black">Large</option>
+        </select>
+        <button id="addEditorTextBtn" type="button" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#C86D51] hover:bg-[#B15B41] text-white">Add Text</button>
+        <span class="text-[11px] text-white/60 w-full text-center">Drag added text directly on the photo to move it</span>
+      </div>
+
+      <!-- Sticker Controls -->
+      <div id="editorOptSticker" class="hidden flex flex-col items-center gap-1.5">
+        <div id="editorStickerPicker" class="flex items-center gap-2 overflow-x-auto no-scrollbar max-w-full py-0.5 px-1"></div>
+        <span class="text-[11px] text-white/60">Tap a sticker to add &bull; Drag on the photo to move it</span>
+      </div>
+    </div>
+
+    <!-- Bottom Mode Tabs -->
+    <div class="px-3 py-2.5 bg-[#1E1A18] border-t border-white/10 flex items-center justify-around sm:justify-center sm:gap-6 shrink-0">
+      <button type="button" data-editor-tool="crop" class="editor-tool-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl text-white/70 hover:text-white transition-colors">
+        <i data-lucide="crop" class="w-5 h-5"></i>
+        <span class="text-[11px] font-medium">Crop</span>
+      </button>
+      <button type="button" data-editor-tool="draw" class="editor-tool-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl text-white/70 hover:text-white transition-colors">
+        <i data-lucide="pen-tool" class="w-5 h-5"></i>
+        <span class="text-[11px] font-medium">Draw</span>
+      </button>
+      <button type="button" data-editor-tool="text" class="editor-tool-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl text-white/70 hover:text-white transition-colors">
+        <i data-lucide="type" class="w-5 h-5"></i>
+        <span class="text-[11px] font-medium">Text</span>
+      </button>
+      <button type="button" data-editor-tool="sticker" class="editor-tool-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl text-white/70 hover:text-white transition-colors">
+        <i data-lucide="smile" class="w-5 h-5"></i>
+        <span class="text-[11px] font-medium">Sticker</span>
+      </button>
+    </div>
+  </div>
+
   <!-- Photo Lightbox Modal -->
   <div id="lightboxModal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-xs flex items-center justify-center p-4">
     <button id="closeLightboxBtn" type="button" class="absolute top-4 right-4 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors" aria-label="Close lightbox">
@@ -1076,6 +1163,10 @@
           <div class="relative bg-[#FAF7F2] border border-[#E9E2D7] rounded-2xl p-2 space-y-2">
             <div class="relative aspect-[4/3] rounded-xl overflow-hidden bg-stone-200">
               <img src="${p.dataUrl}" alt="Preview" class="w-full h-full object-cover" />
+              <button type="button" data-edit-draft-photo="${idx}" class="absolute top-1.5 left-1.5 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-black/70 hover:bg-[#C86D51] text-white text-[11px] font-medium transition-colors" title="Edit photo (crop, draw, text, sticker)">
+                <i data-lucide="sliders-horizontal" class="w-3 h-3"></i>
+                <span>Edit</span>
+              </button>
               <button type="button" data-remove-draft-photo="${idx}" class="absolute top-1.5 right-1.5 p-1 rounded-full bg-black/65 hover:bg-red-600 text-white transition-colors" title="Remove photo">
                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
               </button>
@@ -1137,6 +1228,404 @@
         document.getElementById('entryModal').classList.add('hidden');
         document.getElementById('photoFileInput').value = '';
       }
+
+      // Interactive Photo Editor (Crop, Draw, Text, Stickers)
+      const EDITOR_COLORS = ['#FFFFFF', '#292421', '#C86D51', '#F59E0B', '#10B981', '#3B82F6', '#EC4899'];
+      const EDITOR_STICKERS = ['❤️', '✨', '😂', '🥰', '🎉', '🔥', '☀️', '🌙', '🌈', '📸', '✈️', '🏔️', '☕', '🍕', '🎂', '🎵', '💯', '🦋', '🌸', '😎'];
+
+      let editorPhotoIndex = -1;
+      let editorTool = 'draw';
+      let editorOriginalSrc = '';
+      let editorBaseImg = null;
+      let editorStrokes = [];
+      let editorOverlays = []; // { type: 'text'|'sticker', content, x, y, color, size }
+      let editorDrawColor = '#FFFFFF';
+      let editorTextColor = '#FFFFFF';
+      let editorBrushSize = 6;
+      let editorCropRect = null; // { x, y, w, h } in canvas pixels
+      let editorCropAspect = null;
+      let editorIsDragging = false;
+      let editorDragStart = null;
+      let editorActiveStroke = null;
+      let editorDraggingOverlay = null;
+      let editorOverlayOffset = { x: 0, y: 0 };
+      let editorHistory = [];
+
+      const editorCanvas = document.getElementById('editorCanvas');
+      const editorCtx = editorCanvas.getContext('2d');
+
+      function pushEditorHistory() {
+        editorHistory.push({
+          src: editorBaseImg ? editorBaseImg.src : '',
+          strokes: JSON.parse(JSON.stringify(editorStrokes)),
+          overlays: JSON.parse(JSON.stringify(editorOverlays))
+        });
+        if (editorHistory.length > 20) editorHistory.shift();
+      }
+
+      function setEditorTool(tool) {
+        editorTool = tool;
+        document.querySelectorAll('.editor-tool-btn').forEach(btn => {
+          const active = btn.getAttribute('data-editor-tool') === tool;
+          btn.className = active
+            ? 'editor-tool-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl bg-[#C86D51]/20 text-[#F4A58A] transition-colors'
+            : 'editor-tool-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl text-white/70 hover:text-white transition-colors';
+        });
+        document.getElementById('editorOptCrop').classList.toggle('hidden', tool !== 'crop');
+        document.getElementById('editorOptDraw').classList.toggle('hidden', tool !== 'draw');
+        document.getElementById('editorOptText').classList.toggle('hidden', tool !== 'text');
+        document.getElementById('editorOptSticker').classList.toggle('hidden', tool !== 'sticker');
+        if (tool === 'crop' && !editorCropRect && editorCanvas.width > 0) {
+          const padX = Math.round(editorCanvas.width * 0.1);
+          const padY = Math.round(editorCanvas.height * 0.1);
+          editorCropRect = {
+            x: padX,
+            y: padY,
+            w: editorCanvas.width - padX * 2,
+            h: editorCanvas.height - padY * 2
+          };
+        } else if (tool !== 'crop') {
+          editorCropRect = null;
+        }
+        renderEditorCanvas();
+      }
+
+      function renderEditorColorSwatches() {
+        document.getElementById('editorDrawColors').innerHTML = EDITOR_COLORS.map(c => `
+          <button type="button" data-draw-color="${c}" class="w-6 h-6 rounded-full border-2 ${editorDrawColor === c ? 'border-white scale-110' : 'border-white/30'}" style="background:${c}" aria-label="Brush color"></button>
+        `).join('');
+        document.getElementById('editorTextColors').innerHTML = EDITOR_COLORS.map(c => `
+          <button type="button" data-text-color="${c}" class="w-6 h-6 rounded-full border-2 ${editorTextColor === c ? 'border-white scale-110' : 'border-white/30'}" style="background:${c}" aria-label="Text color"></button>
+        `).join('');
+      }
+
+      function renderEditorStickers() {
+        document.getElementById('editorStickerPicker').innerHTML = EDITOR_STICKERS.map(em => `
+          <button type="button" data-add-sticker="${em}" class="w-10 h-10 shrink-0 rounded-xl bg-white/10 hover:bg-white/25 text-2xl flex items-center justify-center transition-transform active:scale-95">${em}</button>
+        `).join('');
+      }
+
+      function loadBaseImage(src, callback) {
+        const img = new Image();
+        img.onload = () => {
+          editorBaseImg = img;
+          editorCanvas.width = img.width;
+          editorCanvas.height = img.height;
+          renderEditorCanvas();
+          if (callback) callback();
+        };
+        img.src = src;
+      }
+
+      function drawEditorScene(includeCropOverlay = true) {
+        if (!editorBaseImg) return;
+        const w = editorCanvas.width;
+        const h = editorCanvas.height;
+        editorCtx.clearRect(0, 0, w, h);
+        editorCtx.drawImage(editorBaseImg, 0, 0, w, h);
+
+        // Draw freehand strokes
+        editorCtx.lineCap = 'round';
+        editorCtx.lineJoin = 'round';
+        editorStrokes.forEach(stroke => {
+          if (!stroke.points || stroke.points.length < 2) return;
+          editorCtx.beginPath();
+          editorCtx.strokeStyle = stroke.color;
+          editorCtx.lineWidth = stroke.size;
+          editorCtx.moveTo(stroke.points[0].x, stroke.points[0].y);
+          for (let i = 1; i < stroke.points.length; i++) {
+            editorCtx.lineTo(stroke.points[i].x, stroke.points[i].y);
+          }
+          editorCtx.stroke();
+        });
+
+        // Draw text & sticker overlays
+        editorOverlays.forEach(item => {
+          editorCtx.save();
+          editorCtx.textAlign = 'center';
+          editorCtx.textBaseline = 'middle';
+          if (item.type === 'text') {
+            editorCtx.font = `700 ${item.size}px Inter, system-ui, sans-serif`;
+            editorCtx.lineWidth = Math.max(3, item.size * 0.1);
+            editorCtx.strokeStyle = 'rgba(0,0,0,0.55)';
+            editorCtx.strokeText(item.content, item.x, item.y);
+            editorCtx.fillStyle = item.color;
+            editorCtx.fillText(item.content, item.x, item.y);
+          } else {
+            editorCtx.font = `${item.size}px sans-serif`;
+            editorCtx.fillText(item.content, item.x, item.y);
+          }
+          editorCtx.restore();
+        });
+
+        // Draw crop overlay
+        if (includeCropOverlay && editorTool === 'crop' && editorCropRect) {
+          const r = editorCropRect;
+          editorCtx.save();
+          editorCtx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+          editorCtx.fillRect(0, 0, w, r.y);
+          editorCtx.fillRect(0, r.y + r.h, w, h - (r.y + r.h));
+          editorCtx.fillRect(0, r.y, r.x, r.h);
+          editorCtx.fillRect(r.x + r.w, r.y, w - (r.x + r.w), r.h);
+          editorCtx.strokeStyle = '#FFFFFF';
+          editorCtx.lineWidth = Math.max(2, w / 300);
+          editorCtx.setLineDash([8, 6]);
+          editorCtx.strokeRect(r.x, r.y, r.w, r.h);
+          editorCtx.restore();
+        }
+      }
+
+      function renderEditorCanvas() {
+        drawEditorScene(true);
+      }
+
+      function getCanvasCoords(e) {
+        const rect = editorCanvas.getBoundingClientRect();
+        const scaleX = editorCanvas.width / rect.width;
+        const scaleY = editorCanvas.height / rect.height;
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: Math.max(0, Math.min(editorCanvas.width, (clientX - rect.left) * scaleX)),
+          y: Math.max(0, Math.min(editorCanvas.height, (clientY - rect.top) * scaleY))
+        };
+      }
+
+      function hitTestOverlay(pt) {
+        for (let i = editorOverlays.length - 1; i >= 0; i--) {
+          const item = editorOverlays[i];
+          const halfH = item.size * 0.7;
+          const halfW = item.type === 'sticker'
+            ? item.size * 0.75
+            : Math.max(item.size * 1.2, item.content.length * item.size * 0.34);
+          if (Math.abs(pt.x - item.x) <= halfW && Math.abs(pt.y - item.y) <= halfH) {
+            return item;
+          }
+        }
+        return null;
+      }
+
+      function openPhotoEditor(idx) {
+        const photo = draftPhotos[idx];
+        if (!photo) return;
+        editorPhotoIndex = idx;
+        editorOriginalSrc = photo.dataUrl;
+        editorStrokes = [];
+        editorOverlays = [];
+        editorHistory = [];
+        editorCropRect = null;
+        editorCropAspect = null;
+        renderEditorColorSwatches();
+        renderEditorStickers();
+        document.getElementById('photoEditorModal').classList.remove('hidden');
+        if (window.lucide) window.lucide.createIcons();
+        loadBaseImage(photo.dataUrl, () => {
+          setEditorTool('draw');
+        });
+      }
+
+      function closePhotoEditor() {
+        document.getElementById('photoEditorModal').classList.add('hidden');
+        editorPhotoIndex = -1;
+      }
+
+      // Pointer handlers for Crop, Draw, and Overlay dragging
+      function handleEditorDown(e) {
+        if (!editorBaseImg) return;
+        e.preventDefault();
+        const pt = getCanvasCoords(e);
+        editorIsDragging = true;
+
+        if (editorTool === 'draw') {
+          pushEditorHistory();
+          const scaledSize = editorBrushSize * Math.max(1, editorCanvas.width / 480);
+          editorActiveStroke = { color: editorDrawColor, size: scaledSize, points: [pt] };
+          editorStrokes.push(editorActiveStroke);
+          renderEditorCanvas();
+        } else if (editorTool === 'crop') {
+          editorDragStart = pt;
+          editorCropRect = { x: pt.x, y: pt.y, w: 1, h: 1 };
+          renderEditorCanvas();
+        } else {
+          const hit = hitTestOverlay(pt);
+          if (hit) {
+            pushEditorHistory();
+            editorDraggingOverlay = hit;
+            editorOverlayOffset = { x: pt.x - hit.x, y: pt.y - hit.y };
+          }
+        }
+      }
+
+      function handleEditorMove(e) {
+        if (!editorIsDragging || !editorBaseImg) return;
+        e.preventDefault();
+        const pt = getCanvasCoords(e);
+
+        if (editorTool === 'draw' && editorActiveStroke) {
+          editorActiveStroke.points.push(pt);
+          renderEditorCanvas();
+        } else if (editorTool === 'crop' && editorDragStart) {
+          let x = Math.min(editorDragStart.x, pt.x);
+          let y = Math.min(editorDragStart.y, pt.y);
+          let w = Math.abs(pt.x - editorDragStart.x);
+          let h = Math.abs(pt.y - editorDragStart.y);
+          if (editorCropAspect) {
+            h = w / editorCropAspect;
+            if (y + h > editorCanvas.height) {
+              h = editorCanvas.height - y;
+              w = h * editorCropAspect;
+            }
+          }
+          editorCropRect = { x, y, w, h };
+          renderEditorCanvas();
+        } else if (editorDraggingOverlay) {
+          editorDraggingOverlay.x = pt.x - editorOverlayOffset.x;
+          editorDraggingOverlay.y = pt.y - editorOverlayOffset.y;
+          renderEditorCanvas();
+        }
+      }
+
+      function handleEditorUp() {
+        editorIsDragging = false;
+        editorActiveStroke = null;
+        editorDragStart = null;
+        editorDraggingOverlay = null;
+      }
+
+      editorCanvas.addEventListener('pointerdown', handleEditorDown);
+      editorCanvas.addEventListener('pointermove', handleEditorMove);
+      window.addEventListener('pointerup', handleEditorUp);
+      window.addEventListener('pointercancel', handleEditorUp);
+
+      document.getElementById('closePhotoEditorBtn').addEventListener('click', closePhotoEditor);
+      document.getElementById('editorUndoBtn').addEventListener('click', () => {
+        if (!editorHistory.length) return;
+        const prev = editorHistory.pop();
+        editorStrokes = prev.strokes;
+        editorOverlays = prev.overlays;
+        if (editorBaseImg && prev.src && prev.src !== editorBaseImg.src) {
+          loadBaseImage(prev.src);
+        } else {
+          renderEditorCanvas();
+        }
+      });
+      document.getElementById('editorResetBtn').addEventListener('click', () => {
+        if (!editorOriginalSrc) return;
+        pushEditorHistory();
+        editorStrokes = [];
+        editorOverlays = [];
+        editorCropRect = null;
+        loadBaseImage(editorOriginalSrc);
+      });
+
+      document.getElementById('savePhotoEditorBtn').addEventListener('click', () => {
+        if (editorPhotoIndex < 0 || !draftPhotos[editorPhotoIndex]) return;
+        drawEditorScene(false);
+        const dataUrl = editorCanvas.toDataURL('image/jpeg', 0.84);
+        draftPhotos[editorPhotoIndex].dataUrl = dataUrl;
+        renderDraftPhotos();
+        closePhotoEditor();
+        showToast('Photo edits saved!', 'success');
+      });
+
+      document.querySelectorAll('.editor-tool-btn').forEach(btn => {
+        btn.addEventListener('click', () => setEditorTool(btn.getAttribute('data-editor-tool')));
+      });
+
+      document.getElementById('editorDrawColors').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-draw-color]');
+        if (!btn) return;
+        editorDrawColor = btn.getAttribute('data-draw-color');
+        renderEditorColorSwatches();
+      });
+      document.getElementById('editorBrushSize').addEventListener('input', (e) => {
+        editorBrushSize = Number(e.target.value);
+      });
+
+      document.getElementById('editorTextColors').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-text-color]');
+        if (!btn) return;
+        editorTextColor = btn.getAttribute('data-text-color');
+        renderEditorColorSwatches();
+      });
+      document.getElementById('addEditorTextBtn').addEventListener('click', () => {
+        const input = document.getElementById('editorTextInput');
+        const text = input.value.trim();
+        if (!text) {
+          showToast('Type some text first.', 'error');
+          return;
+        }
+        pushEditorHistory();
+        const baseSize = Number(document.getElementById('editorTextSize').value || 42);
+        const scaledSize = Math.round(baseSize * Math.max(0.75, editorCanvas.width / 640));
+        editorOverlays.push({
+          type: 'text',
+          content: text,
+          x: editorCanvas.width / 2,
+          y: editorCanvas.height / 2,
+          color: editorTextColor,
+          size: scaledSize
+        });
+        input.value = '';
+        renderEditorCanvas();
+      });
+
+      document.getElementById('editorStickerPicker').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-add-sticker]');
+        if (!btn) return;
+        pushEditorHistory();
+        const em = btn.getAttribute('data-add-sticker');
+        const scaledSize = Math.round(Math.max(44, editorCanvas.width * 0.12));
+        editorOverlays.push({
+          type: 'sticker',
+          content: em,
+          x: editorCanvas.width / 2,
+          y: editorCanvas.height / 2,
+          color: '#FFFFFF',
+          size: scaledSize
+        });
+        renderEditorCanvas();
+      });
+
+      document.querySelectorAll('[data-crop-ratio]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.getAttribute('data-crop-ratio');
+          editorCropAspect = val === 'free' ? null : Number(val);
+          if (editorCanvas.width > 0) {
+            let w = editorCanvas.width * 0.8;
+            let h = editorCanvas.height * 0.8;
+            if (editorCropAspect) {
+              if (w / h > editorCropAspect) w = h * editorCropAspect;
+              else h = w / editorCropAspect;
+            }
+            editorCropRect = {
+              x: (editorCanvas.width - w) / 2,
+              y: (editorCanvas.height - h) / 2,
+              w,
+              h
+            };
+            renderEditorCanvas();
+          }
+        });
+      });
+
+      document.getElementById('applyCropBtn').addEventListener('click', () => {
+        if (!editorCropRect || editorCropRect.w < 20 || editorCropRect.h < 20) return;
+        pushEditorHistory();
+        drawEditorScene(false);
+        const r = editorCropRect;
+        const off = document.createElement('canvas');
+        off.width = Math.round(r.w);
+        off.height = Math.round(r.h);
+        off.getContext('2d').drawImage(editorCanvas, r.x, r.y, r.w, r.h, 0, 0, off.width, off.height);
+        const croppedUrl = off.toDataURL('image/jpeg', 0.9);
+        editorStrokes = [];
+        editorOverlays = [];
+        editorCropRect = null;
+        loadBaseImage(croppedUrl, () => {
+          showToast('Photo cropped!');
+        });
+      });
 
       // Lightbox
       function openLightbox(entryId, photoIdx) {
@@ -1496,6 +1985,12 @@
         // Draft photo caption / remove
         const draftGrid = document.getElementById('draftPhotosGrid');
         draftGrid.addEventListener('click', (e) => {
+          const editBtn = e.target.closest('[data-edit-draft-photo]');
+          if (editBtn) {
+            const idx = Number(editBtn.getAttribute('data-edit-draft-photo'));
+            openPhotoEditor(idx);
+            return;
+          }
           const btn = e.target.closest('[data-remove-draft-photo]');
           if (!btn) return;
           const idx = Number(btn.getAttribute('data-remove-draft-photo'));
@@ -1766,6 +2261,7 @@
         // Keyboard shortcuts
         document.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
+            closePhotoEditor();
             closeLightbox();
             closeEntryModal();
             document.getElementById('addFriendModal').classList.add('hidden');
