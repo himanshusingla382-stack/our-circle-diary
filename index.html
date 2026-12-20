@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#C86D51" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Our Circle" />
+  <title>Our Circle — Shared Friends Diary</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-paper: #FAF7F2;
+      --bg-card: #FFFFFF;
+      --border-warm: #E9E2D7;
+      --accent: #C86D51;
+      --accent-hover: #B15B41;
+      --ink: #292421;
+      --ink-muted: #6E655E;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-paper);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-serif-title {
+      font-family: 'Lora', Georgia, serif;
+    }
+    .diary-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-warm);
+      box-shadow: 0 2px 12px rgba(41, 36, 33, 0.04);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .diary-card:hover {
+      box-shadow: 0 8px 24px rgba(41, 36, 33, 0.07);
+    }
+    .photo-tile {
+      overflow: hidden;
+      border-radius: 0.75rem;
+      background: #F3EDE4;
+      cursor: zoom-in;
+    }
+    .photo-tile img {
+      transition: transform 0.3s ease;
+    }
+    .photo-tile:hover img {
+      transform: scale(1.03);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 bg-[#FAF7F2]/95 backdrop-blur-md border-b border-[#E9E2D7]">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand / Diary Name -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-[#C86D51] text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="book-heart" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 id="diaryTitleHeading" class="font-serif-title font-semibold text-lg leading-tight truncate">Our Circle</h1>
+            <button id="editTitleBtn" type="button" title="Rename diary" class="p-1 text-[#8A7F76] hover:text-[#292421] rounded-md transition-colors">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div class="flex items-center gap-2 text-xs text-[#6E655E]">
+            <span id="entryStatsText">0 memories · 0 photos</span>
+            <span>&bull;</span>
+            <span id="syncStatusPill" class="inline-flex items-center gap-1 font-medium">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+              Local mode
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Install App Button (shown automatically when browser supports PWA install) -->
+        <button id="installAppBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#292421] hover:bg-[#3F3833] text-white text-xs sm:text-sm font-medium transition-colors" title="Install app on your device">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Install App</span>
+        </button>
+
+        <!-- Active Friend Switcher -->
+        <div class="relative" id="friendMenuWrapper">
+          <button id="friendMenuBtn" type="button" class="flex items-center gap-2 px-2.5 py-1.5 rounded-full bg-white border border-[#E9E2D7] hover:border-[#D5C9B8] transition-colors text-sm font-medium shadow-xs">
+            <span id="activeFriendAvatar" class="w-6 h-6 rounded-full bg-[#C86D51] text-white text-xs font-semibold flex items-center justify-center">?</span>
+            <span id="activeFriendName" class="hidden sm:inline max-w-[90px] truncate">Set Profile</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-[#6E655E]"></i>
+          </button>
+          <!-- Dropdown -->
+          <div id="friendDropdown" class="hidden absolute right-0 mt-2 w-60 bg-white rounded-2xl border border-[#E9E2D7] shadow-xl py-2 z-40">
+            <div class="px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#8A7F76]">Writing &amp; Editing As</div>
+            <div id="friendListContainer" class="max-h-56 overflow-y-auto py-1"></div>
+            <div class="border-t border-[#F0EAE1] mt-1 pt-1 px-2">
+              <button id="openAddFriendBtn" type="button" class="w-full flex items-center gap-2 px-2.5 py-2 text-sm font-medium text-[#C86D51] hover:bg-[#FAF4F1] rounded-xl transition-colors">
+                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                Add a Friend
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Share / Cloud Sync Button -->
+        <button id="openSyncBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white border border-[#E9E2D7] hover:border-[#C86D51] text-sm font-medium text-[#292421] transition-colors" title="Share & Online Sync">
+          <i data-lucide="cloud" class="w-4 h-4 text-[#C86D51]"></i>
+          <span class="hidden md:inline">Share &amp; Sync</span>
+        </button>
+
+        <!-- New Entry Button -->
+        <button id="openNewEntryBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#C86D51] hover:bg-[#B15B41] text-white text-sm font-medium shadow-sm transition-colors">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>New Entry</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- Filter & View Bar -->
+    <section class="mb-6 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- Search -->
+        <div class="relative flex-1 max-w-md">
+          <i data-lucide="search" class="w-4 h-4 text-[#8A7F76] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="searchInput" type="text" placeholder="Search memories, places, or notes..." class="w-full pl-10 pr-9 py-2.5 bg-white border border-[#E9E2D7] rounded-full text-sm focus:outline-none focus:border-[#C86D51] focus:ring-2 focus:ring-[#C86D51]/15 transition-all" />
+          <button id="clearSearchBtn" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-[#8A7F76] hover:text-[#292421]">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Filters & View Switcher -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <select id="friendFilterSelect" aria-label="Filter by friend" class="px-3 py-2 bg-white border border-[#E9E2D7] rounded-full text-xs sm:text-sm text-[#292421] focus:outline-none focus:border-[#C86D51]">
+            <option value="all">All friends</option>
+          </select>
+
+          <button id="sortToggleBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-[#E9E2D7] hover:border-[#D5C9B8] rounded-full text-xs sm:text-sm font-medium text-[#292421] transition-colors">
+            <i data-lucide="arrow-down-wide-narrow" class="w-3.5 h-3.5 text-[#6E655E]"></i>
+            <span id="sortToggleLabel">Newest</span>
+          </button>
+
+          <div class="inline-flex p-1 bg-[#EFE9DF] rounded-full border border-[#E5DDD1]">
+            <button id="viewTimelineBtn" type="button" class="px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition-all bg-white text-[#292421] shadow-xs">Timeline</button>
+            <button id="viewGalleryBtn" type="button" class="px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition-all text-[#6E655E] hover:text-[#292421]">Photos</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tag Pills -->
+      <div id="tagFilterBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+    </section>
+
+    <!-- Timeline Container -->
+    <section id="timelineContainer" class="space-y-8"></section>
+
+    <!-- Photo Gallery Container -->
+    <section id="galleryContainer" class="hidden"></section>
+
+    <!-- Empty State -->
+    <section id="emptyState" class="hidden text-center py-16 px-4 bg-white rounded-3xl border border-dashed border-[#DFD6C8]">
+      <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-[#FAF4F1] text-[#C86D51] flex items-center justify-center">
+        <i data-lucide="book-open" class="w-7 h-7"></i>
+      </div>
+      <h2 id="emptyStateTitle" class="font-serif-title text-xl font-semibold text-[#292421] mb-1">Your shared diary is ready</h2>
+      <p id="emptyStateSubtitle" class="text-sm text-[#6E655E] max-w-sm mx-auto mb-5">Start by writing your first memory with photos and dates, or connect cloud sync so your friends can write together.</p>
+      <div class="flex items-center justify-center gap-2.5 flex-wrap">
+        <button id="resetFiltersBtn" type="button" class="hidden px-4 py-2 rounded-full border border-[#E9E2D7] text-sm font-medium hover:bg-[#FAF7F2] transition-colors">Reset Filters</button>
+        <button id="emptySyncBtn" type="button" class="px-4 py-2 rounded-full border border-[#E9E2D7] text-sm font-medium hover:border-[#C86D51] transition-colors">Connect Cloud Sync</button>
+        <button id="emptyNewEntryBtn" type="button" class="px-5 py-2 rounded-full bg-[#C86D51] hover:bg-[#B15B41] text-white text-sm font-medium transition-colors shadow-xs">Write First Memory</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- First-Time Profile Setup Modal -->
+  <div id="onboardingModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-[#E9E2D7] shadow-2xl w-full max-w-md p-6 animate-fade-up">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-xl bg-[#C86D51] text-white flex items-center justify-center shrink-0">
+          <i data-lucide="book-heart" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h2 class="font-serif-title text-xl font-semibold">Welcome to Your Shared Diary</h2>
+          <p class="text-xs text-[#6E655E]">Create your profile to start writing and editing memories.</p>
+        </div>
+      </div>
+
+      <form id="onboardingForm" class="space-y-4">
+        <div>
+          <label for="onboardNameInput" class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E] mb-1.5">Your Name</label>
+          <input id="onboardNameInput" type="text" required maxlength="24" placeholder="e.g., Himanshu" class="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E9E2D7] rounded-xl text-sm focus:outline-none focus:bg-white focus:border-[#C86D51]" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E] mb-2">Pick Your Avatar Color</label>
+          <div id="onboardColorRow" class="flex items-center gap-2.5 flex-wrap"></div>
+        </div>
+
+        <div id="onboardJoinedNotice" class="hidden text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5">
+          Invite link detected — your diary will sync automatically once you join!
+        </div>
+
+        <div class="pt-1 flex items-center justify-end gap-2">
+          <button type="submit" class="w-full py-2.5 rounded-full bg-[#C86D51] hover:bg-[#B15B41] text-white text-sm font-medium shadow-sm transition-colors">Enter Diary</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create / Edit Entry Modal -->
+  <div id="entryModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl border border-[#E9E2D7] shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden animate-fade-up">
+      <!-- Modal Header -->
+      <div class="px-5 sm:px-6 py-4 border-b border-[#EFE9DF] flex items-center justify-between">
+        <div>
+          <h2 id="entryModalTitle" class="font-serif-title text-xl font-semibold">New Diary Entry</h2>
+          <p id="entryModalSubtitle" class="text-xs text-[#6E655E] mt-0.5">Posting as Friend</p>
+        </div>
+        <button id="closeEntryModalBtn" type="button" class="p-2 text-[#8A7F76] hover:text-[#292421] hover:bg-[#FAF7F2] rounded-full transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Modal Form Body -->
+      <form id="entryForm" class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
+        <input type="hidden" id="entryIdInput" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="entryDateInput" class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E] mb-1.5">Date</label>
+            <input id="entryDateInput" type="date" required class="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E9E2D7] rounded-xl text-sm focus:outline-none focus:bg-white focus:border-[#C86D51]" />
+          </div>
+          <div>
+            <label for="entryTagInput" class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E] mb-1.5">Category</label>
+            <select id="entryTagInput" class="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E9E2D7] rounded-xl text-sm focus:outline-none focus:bg-white focus:border-[#C86D51]">
+              <option value="Hangout">Hangout</option>
+              <option value="Road Trip">Road Trip</option>
+              <option value="Food & Cafe">Food &amp; Cafe</option>
+              <option value="Milestone">Milestone</option>
+              <option value="Everyday">Everyday</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div class="sm:col-span-2">
+            <label for="entryTitleInput" class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E] mb-1.5">Title</label>
+            <input id="entryTitleInput" type="text" required placeholder="e.g., Sunset chai on the terrace" class="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E9E2D7] rounded-xl text-sm focus:outline-none focus:bg-white focus:border-[#C86D51]" />
+          </div>
+          <div>
+            <label for="entryLocationInput" class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E] mb-1.5">Location (optional)</label>
+            <input id="entryLocationInput" type="text" placeholder="e.g., Chandigarh" class="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E9E2D7] rounded-xl text-sm focus:outline-none focus:bg-white focus:border-[#C86D51]" />
+          </div>
+        </div>
+
+        <div>
+          <label for="entryBodyInput" class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E] mb-1.5">Memory / Story</label>
+          <textarea id="entryBodyInput" rows="4" required placeholder="Write what happened, inside jokes, highlights..." class="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E9E2D7] rounded-xl text-sm leading-relaxed focus:outline-none focus:bg-white focus:border-[#C86D51] resize-y"></textarea>
+        </div>
+
+        <!-- Photos Upload Area -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E]">Photos</label>
+            <span class="text-[11px] text-[#8A7F76]">Auto-compressed for fast saving &amp; sharing</span>
+          </div>
+
+          <label id="photoDropZone" for="photoFileInput" class="flex flex-col items-center justify-center gap-1.5 p-5 border-2 border-dashed border-[#DFD6C8] hover:border-[#C86D51] rounded-2xl bg-[#FAF7F2]/70 hover:bg-[#FAF4F1]/60 cursor-pointer transition-colors text-center">
+            <i data-lucide="image-plus" class="w-6 h-6 text-[#C86D51]"></i>
+            <span class="text-sm font-medium text-[#292421]">Click to add photos or drag &amp; drop</span>
+            <span class="text-xs text-[#8A7F76]">JPG, PNG, WebP — multiple files supported</span>
+            <input id="photoFileInput" type="file" accept="image/*" multiple class="hidden" />
+          </label>
+
+          <!-- Uploaded Photos Preview List -->
+          <div id="draftPhotosGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3"></div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="pt-3 border-t border-[#EFE9DF] flex items-center justify-end gap-2.5">
+          <button id="cancelEntryBtn" type="button" class="px-4 py-2.5 rounded-full border border-[#E9E2D7] text-sm font-medium text-[#292421] hover:bg-[#FAF7F2] transition-colors">Cancel</button>
+          <button id="saveEntryBtn" type="submit" class="px-5 py-2.5 rounded-full bg-[#C86D51] hover:bg-[#B15B41] text-white text-sm font-medium shadow-sm transition-colors">Save Memory</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Friend Modal -->
+  <div id="addFriendModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-[#E9E2D7] shadow-2xl w-full max-w-sm p-6 animate-fade-up">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-serif-title text-lg font-semibold">Add a Friend</h2>
+        <button id="closeAddFriendBtn" type="button" class="p-1.5 text-[#8A7F76] hover:text-[#292421] rounded-full">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="addFriendForm" class="space-y-4">
+        <div>
+          <label for="newFriendNameInput" class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E] mb-1.5">Friend's Name</label>
+          <input id="newFriendNameInput" type="text" required maxlength="24" placeholder="Enter name" class="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E9E2D7] rounded-xl text-sm focus:outline-none focus:bg-white focus:border-[#C86D51]" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E] mb-2">Avatar Color</label>
+          <div id="colorPickerRow" class="flex items-center gap-2.5 flex-wrap"></div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancelAddFriendBtn" type="button" class="px-4 py-2 rounded-full border border-[#E9E2D7] text-sm font-medium">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-full bg-[#C86D51] hover:bg-[#B15B41] text-white text-sm font-medium">Add &amp; Switch</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Rename Diary Modal -->
+  <div id="renameDiaryModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-[#E9E2D7] shadow-2xl w-full max-w-sm p-6 animate-fade-up">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-serif-title text-lg font-semibold">Rename Shared Diary</h2>
+        <button id="closeRenameBtn" type="button" class="p-1.5 text-[#8A7F76] hover:text-[#292421] rounded-full">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="renameDiaryForm" class="space-y-4">
+        <input id="renameDiaryInput" type="text" required maxlength="40" class="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E9E2D7] rounded-xl text-sm focus:outline-none focus:bg-white focus:border-[#C86D51]" />
+        <div class="flex justify-end gap-2">
+          <button id="cancelRenameBtn" type="button" class="px-4 py-2 rounded-full border border-[#E9E2D7] text-sm font-medium">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-full bg-[#C86D51] hover:bg-[#B15B41] text-white text-sm font-medium">Save Name</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="deleteModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-[#E9E2D7] shadow-2xl w-full max-w-sm p-6 animate-fade-up">
+      <h2 class="font-serif-title text-lg font-semibold mb-1.5">Delete this memory?</h2>
+      <p id="deleteModalMessage" class="text-sm text-[#6E655E] mb-5">This removes the entry and its photos from the diary.</p>
+      <div class="flex justify-end gap-2">
+        <button id="cancelDeleteBtn" type="button" class="px-4 py-2 rounded-full border border-[#E9E2D7] text-sm font-medium">Cancel</button>
+        <button id="confirmDeleteBtn" type="button" class="px-4 py-2 rounded-full bg-red-600 hover:bg-red-700 text-white text-sm font-medium">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share & Online Cloud Sync Modal -->
+  <div id="syncModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl border border-[#E9E2D7] shadow-2xl w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden animate-fade-up">
+      <div class="px-6 py-4 border-b border-[#EFE9DF] flex items-center justify-between">
+        <div>
+          <h2 class="font-serif-title text-xl font-semibold">Share &amp; Go Online with Friends</h2>
+          <p class="text-xs text-[#6E655E] mt-0.5">Sync live across devices or exchange diary backup files</p>
+        </div>
+        <button id="closeSyncModalBtn" type="button" class="p-2 text-[#8A7F76] hover:text-[#292421] hover:bg-[#FAF7F2] rounded-full">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-6 overflow-y-auto">
+        <!-- Option 1: Firebase Live Sync -->
+        <div class="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E9E2D7] space-y-3.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-[#292421] flex items-center gap-1.5">
+                <i data-lucide="wifi" class="w-4 h-4 text-[#C86D51]"></i>
+                Option 1: Live Cloud Sync (Free Firebase RTDB)
+              </h3>
+              <p class="text-xs text-[#6E655E] mt-0.5">Connect a free Firebase Realtime Database URL and a shared room code so everyone sees edits and photos automatically.</p>
+            </div>
+            <span id="modalSyncBadge" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">Local Only</span>
+          </div>
+
+          <form id="syncConfigForm" class="space-y-3">
+            <div>
+              <label for="firebaseUrlInput" class="block text-xs font-medium text-[#6E655E] mb-1">Firebase Realtime Database URL</label>
+              <input id="firebaseUrlInput" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full px-3 py-2 bg-white border border-[#E9E2D7] rounded-xl text-sm focus:outline-none focus:border-[#C86D51]" />
+            </div>
+            <div>
+              <label for="roomCodeInput" class="block text-xs font-medium text-[#6E655E] mb-1">Shared Room Code (secret group ID)</label>
+              <input id="roomCodeInput" type="text" placeholder="e.g., our-squad-2026" class="w-full px-3 py-2 bg-white border border-[#E9E2D7] rounded-xl text-sm focus:outline-none focus:border-[#C86D51]" />
+            </div>
+            <div id="syncErrorBox" class="hidden text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2"></div>
+            <div class="flex items-center gap-2 flex-wrap pt-1">
+              <button id="connectSyncBtn" type="submit" class="px-4 py-2 rounded-full bg-[#C86D51] hover:bg-[#B15B41] text-white text-xs sm:text-sm font-medium transition-colors">Connect &amp; Sync Now</button>
+              <button id="copyInviteLinkBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#292421] hover:bg-[#3F3833] text-white text-xs sm:text-sm font-medium transition-colors">
+                <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                Copy Invite Link
+              </button>
+              <button id="manualSyncNowBtn" type="button" class="hidden px-3.5 py-2 rounded-full bg-white border border-[#E9E2D7] hover:border-[#C86D51] text-xs sm:text-sm font-medium transition-colors">Sync Now</button>
+              <button id="disconnectSyncBtn" type="button" class="hidden px-3.5 py-2 rounded-full text-red-600 hover:bg-red-50 text-xs sm:text-sm font-medium transition-colors">Disconnect</button>
+            </div>
+          </form>
+
+          <details class="text-xs text-[#6E655E] pt-1">
+            <summary class="cursor-pointer font-medium text-[#292421] hover:text-[#C86D51]">How to get a free Firebase URL in 2 minutes</summary>
+            <ol class="list-decimal pl-5 mt-2 space-y-1 leading-relaxed">
+              <li>Open <strong>console.firebase.google.com</strong> and create a free project.</li>
+              <li>Go to <strong>Build &rarr; Realtime Database &rarr; Create Database</strong> and start in <em>Test Mode</em>.</li>
+              <li>Copy the database URL (ends with <code class="bg-white px-1 py-0.5 rounded border border-[#E9E2D7]">.firebaseio.com</code>) and paste it above.</li>
+              <li>Host the app folder on Netlify Drop or GitHub Pages, then click <strong>Copy Invite Link</strong> to send your friends a 1-click link!</li>
+            </ol>
+          </details>
+        </div>
+
+        <!-- Option 2: JSON Export / Merge -->
+        <div class="p-4 rounded-2xl bg-white border border-[#E9E2D7] space-y-3">
+          <div>
+            <h3 class="text-sm font-semibold text-[#292421] flex items-center gap-1.5">
+              <i data-lucide="file-json" class="w-4 h-4 text-[#C86D51]"></i>
+              Option 2: Export or Merge Diary File (.json)
+            </h3>
+            <p class="text-xs text-[#6E655E] mt-0.5">Download a complete backup (including photos &amp; comments) to share in your group chat. Importing merges new entries and edits without losing yours.</p>
+          </div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <button id="exportJsonBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#292421] hover:bg-[#3F3833] text-white text-xs sm:text-sm font-medium transition-colors">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              Download Diary (.json)
+            </button>
+            <label for="importJsonInput" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#E9E2D7] hover:border-[#C86D51] text-xs sm:text-sm font-medium cursor-pointer transition-colors">
+              <i data-lucide="upload" class="w-4 h-4 text-[#C86D51]"></i>
+              Import &amp; Merge (.json)
+              <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Photo Lightbox Modal -->
+  <div id="lightboxModal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-xs flex items-center justify-center p-4">
+    <button id="closeLightboxBtn" type="button" class="absolute top-4 right-4 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors" aria-label="Close lightbox">
+      <i data-lucide="x" class="w-5 h-5"></i>
+    </button>
+    <button id="lightboxPrevBtn" type="button" class="hidden absolute left-3 sm:left-6 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors" aria-label="Previous photo">
+      <i data-lucide="chevron-left" class="w-6 h-6"></i>
+    </button>
+    <div class="max-w-4xl w-full flex flex-col items-center">
+      <img id="lightboxImage" src="" alt="Diary photo" class="max-h-[78vh] max-w-full rounded-2xl object-contain shadow-2xl" />
+      <div class="mt-4 text-center text-white max-w-xl">
+        <p id="lightboxCaption" class="text-sm sm:text-base font-medium"></p>
+        <p id="lightboxMeta" class="text-xs text-white/70 mt-1"></p>
+      </div>
+    </div>
+    <button id="lightboxNextBtn" type="button" class="hidden absolute right-3 sm:right-6 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors" aria-label="Next photo">
+      <i data-lucide="chevron-right" class="w-6 h-6"></i>
+    </button>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'our_circle_shared_diary_v2';
+      const TAGS = ['All', 'Hangout', 'Road Trip', 'Food & Cafe', 'Milestone', 'Everyday'];
+      const AVATAR_COLORS = ['#C86D51', '#3B7A57', '#4A6FA5', '#9B5DE5', '#D97706', '#0D9488', '#DB2777'];
+
+      const TAG_STYLES = {
+        'Hangout': 'bg-orange-50 text-orange-800 border-orange-200',
+        'Road Trip': 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        'Food & Cafe': 'bg-amber-50 text-amber-800 border-amber-200',
+        'Milestone': 'bg-purple-50 text-purple-800 border-purple-200',
+        'Everyday': 'bg-sky-50 text-sky-800 border-sky-200'
+      };
+
+      const DEFAULT_STATE = {
+        diaryTitle: 'Our Circle',
+        currentFriendId: null,
+        friends: [],
+        entries: [],
+        syncConfig: {
+          enabled: false,
+          dbUrl: '',
+          roomCode: ''
+        }
+      };
+
+      // App State
+      let state = loadState();
+      let viewMode = 'timeline';
+      let activeTag = 'All';
+      let filterFriend = 'all';
+      let searchQuery = '';
+      let sortOrder = 'desc';
+      let draftPhotos = [];
+      let pendingDeleteEntryId = null;
+      let selectedFriendColor = AVATAR_COLORS[0];
+      let onboardColor = AVATAR_COLORS[0];
+      let expandedComments = {};
+      let lightboxItems = [];
+      let lightboxIndex = 0;
+      let syncPollTimer = null;
+      let deferredInstallPrompt = null;
+
+      // Apply invite link params (?db=...&room=...) if present
+      let invitedViaLink = false;
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const paramDb = params.get('db');
+        const paramRoom = params.get('room');
+        if (paramDb && paramRoom && paramDb.startsWith('https://')) {
+          state.syncConfig = { enabled: true, dbUrl: paramDb.trim(), roomCode: paramRoom.trim() };
+          invitedViaLink = true;
+          saveState(false);
+        }
+      } catch (err) {
+        // Ignore URL param errors
+      }
+
+      let syncStatus = state.syncConfig.enabled ? 'syncing' : 'local';
+
+      // Safe localStorage helpers
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.entries) && Array.isArray(parsed.friends)) {
+              return {
+                diaryTitle: parsed.diaryTitle || 'Our Circle',
+                currentFriendId: parsed.currentFriendId || parsed.friends[0]?.id || null,
+                friends: parsed.friends,
+                entries: parsed.entries,
+                syncConfig: parsed.syncConfig || { enabled: false, dbUrl: '', roomCode: '' }
+              };
+            }
+          }
+        } catch (err) {
+          // Storage may be unavailable in restricted contexts
+        }
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+
+      function saveState(triggerCloudPush = true) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          showToast('Storage almost full — try fewer or smaller photos.', 'error');
+        }
+        if (triggerCloudPush && state.syncConfig.enabled) {
+          pushToCloud();
+        }
+      }
+
+      // Utilities
+      function generateId(prefix) {
+        return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function getFriend(id) {
+        return state.friends.find(f => f.id === id) || { id: 'unknown', name: 'Friend', color: '#8A7F76' };
+      }
+
+      function hasActiveProfile() {
+        return Boolean(state.currentFriendId && state.friends.some(f => f.id === state.currentFriendId));
+      }
+
+      function ensureProfile(onReady) {
+        if (hasActiveProfile()) {
+          if (onReady) onReady();
+          return true;
+        }
+        openOnboardingModal();
+        return false;
+      }
+
+      function getInitials(name) {
+        const parts = (name || '?').trim().split(/\s+/);
+        return parts.length > 1
+          ? (parts[0][0] + parts[1][0]).toUpperCase()
+          : parts[0].slice(0, 2).toUpperCase();
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatEntryDate(dateStr) {
+        if (!dateStr) return '';
+        const parts = dateStr.split('-').map(Number);
+        if (parts.length !== 3) return dateStr;
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+      }
+
+      function formatMonthGroup(dateStr) {
+        if (!dateStr) return 'Undated';
+        const parts = dateStr.split('-').map(Number);
+        if (parts.length !== 3) return 'Undated';
+        const d = new Date(parts[0], parts[1] - 1, 1);
+        return d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      }
+
+      function formatShortTime(ts) {
+        if (!ts) return '';
+        const d = new Date(ts);
+        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' at ' +
+          d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      }
+
+      function todayISO() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function copyTextToClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+        }
+        return Promise.resolve(fallbackCopy(text));
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+        } catch (err) {
+          // Ignore fallback errors
+        }
+        ta.remove();
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        const colors = type === 'error' ? 'bg-red-700 text-white' : 'bg-[#292421] text-white';
+        el.className = `pointer-events-auto px-4 py-2.5 rounded-2xl shadow-lg text-sm font-medium flex items-center gap-2 animate-fade-up ${colors}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 2800);
+      }
+
+      // Image compression via Canvas
+      function compressImageFile(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('Could not read image'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('Invalid image file'));
+            img.onload = () => {
+              const maxDim = 1024;
+              let w = img.width;
+              let h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w > h) {
+                  h = Math.round((h * maxDim) / w);
+                  w = maxDim;
+                } else {
+                  w = Math.round((w * maxDim) / h);
+                  h = maxDim;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+              resolve(dataUrl);
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // Filtering & Sorting
+      function getFilteredEntries() {
+        const q = searchQuery.trim().toLowerCase();
+        return state.entries
+          .filter(entry => {
+            if (activeTag !== 'All' && entry.tag !== activeTag) return false;
+            if (filterFriend !== 'all' && entry.authorId !== filterFriend && entry.lastEditedBy !== filterFriend) return false;
+            if (q) {
+              const authorName = getFriend(entry.authorId).name.toLowerCase();
+              const captions = (entry.photos || []).map(p => p.caption || '').join(' ').toLowerCase();
+              const haystack = `${entry.title} ${entry.body} ${entry.location || ''} ${entry.tag} ${authorName} ${captions}`.toLowerCase();
+              if (!haystack.includes(q)) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => {
+            const cmp = (a.date || '').localeCompare(b.date || '');
+            if (cmp !== 0) return sortOrder === 'desc' ? -cmp : cmp;
+            return sortOrder === 'desc' ? (b.createdAt - a.createdAt) : (a.createdAt - b.createdAt);
+          });
+      }
+
+      // Render Header & Controls
+      function renderHeader() {
+        document.getElementById('diaryTitleHeading').textContent = state.diaryTitle;
+        const totalEntries = state.entries.length;
+        const totalPhotos = state.entries.reduce((sum, e) => sum + (e.photos ? e.photos.length : 0), 0);
+        document.getElementById('entryStatsText').textContent =
+          `${totalEntries} ${totalEntries === 1 ? 'memory' : 'memories'} · ${totalPhotos} ${totalPhotos === 1 ? 'photo' : 'photos'}`;
+
+        const avatarEl = document.getElementById('activeFriendAvatar');
+        const nameEl = document.getElementById('activeFriendName');
+        if (hasActiveProfile()) {
+          const activeFriend = getFriend(state.currentFriendId);
+          avatarEl.style.backgroundColor = activeFriend.color;
+          avatarEl.textContent = getInitials(activeFriend.name);
+          nameEl.textContent = activeFriend.name;
+        } else {
+          avatarEl.style.backgroundColor = '#8A7F76';
+          avatarEl.textContent = '?';
+          nameEl.textContent = 'Set Profile';
+        }
+
+        // Sync status pill
+        const pill = document.getElementById('syncStatusPill');
+        const badge = document.getElementById('modalSyncBadge');
+        if (!state.syncConfig.enabled) {
+          pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Local mode';
+          badge.className = 'shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800';
+          badge.textContent = 'Local Only';
+        } else if (syncStatus === 'synced') {
+          pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Live synced';
+          badge.className = 'shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800';
+          badge.textContent = 'Connected';
+        } else if (syncStatus === 'syncing') {
+          pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse"></span> Syncing...';
+          badge.className = 'shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-800';
+          badge.textContent = 'Syncing...';
+        } else {
+          pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Sync error';
+          badge.className = 'shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-100 text-red-800';
+          badge.textContent = 'Error';
+        }
+
+        // Friend switcher dropdown list
+        const listContainer = document.getElementById('friendListContainer');
+        if (!state.friends.length) {
+          listContainer.innerHTML = '<p class="px-3.5 py-2 text-xs text-[#8A7F76]">No profiles yet — add yours below.</p>';
+        } else {
+          listContainer.innerHTML = state.friends.map(f => {
+            const isCurrent = f.id === state.currentFriendId;
+            return `
+              <button type="button" data-select-friend="${escapeHtml(f.id)}" class="w-full flex items-center justify-between px-3.5 py-2 text-sm hover:bg-[#FAF7F2] transition-colors ${isCurrent ? 'font-semibold text-[#292421]' : 'text-[#574F49]'}">
+                <span class="flex items-center gap-2.5 truncate">
+                  <span class="w-6 h-6 rounded-full text-white text-[11px] font-semibold flex items-center justify-center shrink-0" style="background:${escapeHtml(f.color)}">${escapeHtml(getInitials(f.name))}</span>
+                  <span class="truncate">${escapeHtml(f.name)}</span>
+                </span>
+                ${isCurrent ? '<i data-lucide="check" class="w-4 h-4 text-[#C86D51] shrink-0"></i>' : ''}
+              </button>
+            `;
+          }).join('');
+        }
+
+        // Friend filter select
+        const filterSelect = document.getElementById('friendFilterSelect');
+        const prevVal = filterFriend;
+        filterSelect.innerHTML = '<option value="all">All friends</option>' +
+          state.friends.map(f => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.name)}</option>`).join('');
+        filterSelect.value = state.friends.some(f => f.id === prevVal) ? prevVal : 'all';
+        filterFriend = filterSelect.value;
+      }
+
+      function renderTagBar() {
+        const bar = document.getElementById('tagFilterBar');
+        bar.innerHTML = TAGS.map(tag => {
+          const active = activeTag === tag;
+          return `
+            <button type="button" data-tag="${escapeHtml(tag)}" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+              active
+                ? 'bg-[#292421] text-white border-[#292421]'
+                : 'bg-white text-[#574F49] border-[#E9E2D7] hover:border-[#C86D51]'
+            }">${escapeHtml(tag)}</button>
+          `;
+        }).join('');
+      }
+
+      function renderTimeline(entries) {
+        const container = document.getElementById('timelineContainer');
+        if (!entries.length) {
+          container.innerHTML = '';
+          return;
+        }
+
+        const groups = [];
+        const map = {};
+        entries.forEach(entry => {
+          const key = formatMonthGroup(entry.date);
+          if (!map[key]) {
+            map[key] = { label: key, items: [] };
+            groups.push(map[key]);
+          }
+          map[key].items.push(entry);
+        });
+
+        container.innerHTML = groups.map(group => `
+          <div class="space-y-4">
+            <div class="flex items-center gap-3">
+              <h2 class="font-serif-title text-lg font-semibold text-[#292421]">${escapeHtml(group.label)}</h2>
+              <div class="flex-1 h-px bg-[#E9E2D7]"></div>
+              <span class="text-xs font-medium text-[#8A7F76]">${group.items.length} ${group.items.length === 1 ? 'entry' : 'entries'}</span>
+            </div>
+            <div class="space-y-5">
+              ${group.items.map(renderEntryCard).join('')}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderEntryCard(entry) {
+        const author = getFriend(entry.authorId);
+        const editor = entry.lastEditedBy ? getFriend(entry.lastEditedBy) : null;
+        const activeName = hasActiveProfile() ? getFriend(state.currentFriendId).name : 'Friend';
+        const tagClass = TAG_STYLES[entry.tag] || 'bg-stone-100 text-stone-700 border-stone-200';
+        const likes = Array.isArray(entry.likes) ? entry.likes : [];
+        const likedByMe = state.currentFriendId ? likes.includes(state.currentFriendId) : false;
+        const comments = Array.isArray(entry.comments) ? entry.comments : [];
+        const photos = Array.isArray(entry.photos) ? entry.photos : [];
+        const commentsOpen = Boolean(expandedComments[entry.id]);
+
+        let photoGridHtml = '';
+        if (photos.length === 1) {
+          photoGridHtml = `
+            <div class="mt-4">
+              <div class="photo-tile relative max-h-[420px]" data-open-lightbox="${escapeHtml(entry.id)}" data-photo-idx="0">
+                <img src="${photos[0].dataUrl}" alt="${escapeHtml(photos[0].caption || entry.title)}" class="w-full max-h-[420px] object-cover" />
+              </div>
+              ${photos[0].caption ? `<p class="text-xs text-[#6E655E] mt-1.5 italic">${escapeHtml(photos[0].caption)}</p>` : ''}
+            </div>
+          `;
+        } else if (photos.length > 1) {
+          const cols = photos.length === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3';
+          photoGridHtml = `
+            <div class="grid ${cols} gap-2.5 mt-4">
+              ${photos.map((p, idx) => `
+                <div class="space-y-1">
+                  <div class="photo-tile aspect-[4/3]" data-open-lightbox="${escapeHtml(entry.id)}" data-photo-idx="${idx}">
+                    <img src="${p.dataUrl}" alt="${escapeHtml(p.caption || entry.title)}" class="w-full h-full object-cover" />
+                  </div>
+                  ${p.caption ? `<p class="text-[11px] text-[#6E655E] truncate">${escapeHtml(p.caption)}</p>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          `;
+        }
+
+        const commentsHtml = commentsOpen ? `
+          <div class="mt-4 pt-4 border-t border-[#F0EAE1] space-y-3">
+            ${comments.length ? `
+              <div class="space-y-2.5">
+                ${comments.map(c => {
+                  const cAuthor = getFriend(c.authorId);
+                  return `
+                    <div class="flex items-start gap-2.5 bg-[#FAF7F2] rounded-2xl px-3.5 py-2.5">
+                      <span class="w-6 h-6 rounded-full text-white text-[10px] font-semibold flex items-center justify-center shrink-0 mt-0.5" style="background:${escapeHtml(cAuthor.color)}">${escapeHtml(getInitials(cAuthor.name))}</span>
+                      <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-xs font-semibold text-[#292421]">${escapeHtml(cAuthor.name)}</span>
+                          <div class="flex items-center gap-2">
+                            <span class="text-[11px] text-[#8A7F76]">${escapeHtml(formatShortTime(c.createdAt))}</span>
+                            <button type="button" data-delete-comment="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}" title="Remove note" class="text-[#9E938A] hover:text-red-600 transition-colors">
+                              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            </button>
+                          </div>
+                        </div>
+                        <p class="text-sm text-[#3F3833] mt-0.5 break-words">${escapeHtml(c.text)}</p>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : '<p class="text-xs text-[#8A7F76]">No notes yet — leave a comment as ' + escapeHtml(activeName) + '.</p>'}
+
+            <form class="flex items-center gap-2" data-comment-form="${escapeHtml(entry.id)}">
+              <input type="text" name="commentText" required placeholder="Add a note as ${escapeHtml(activeName)}..." class="flex-1 px-3.5 py-2 bg-[#FAF7F2] border border-[#E9E2D7] rounded-full text-sm focus:outline-none focus:bg-white focus:border-[#C86D51]" />
+              <button type="submit" class="px-3.5 py-2 rounded-full bg-[#292421] hover:bg-[#3F3833] text-white text-xs font-medium transition-colors shrink-0">Post</button>
+            </form>
+          </div>
+        ` : '';
+
+        return `
+          <article class="diary-card rounded-3xl p-5 sm:p-6 animate-fade-up" id="entry_${escapeHtml(entry.id)}">
+            <!-- Card Top Metadata -->
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-10 h-10 rounded-full text-white text-sm font-semibold flex items-center justify-center shrink-0 shadow-xs" style="background:${escapeHtml(author.color)}">${escapeHtml(getInitials(author.name))}</span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-sm font-semibold text-[#292421]">${escapeHtml(author.name)}</span>
+                    <span class="text-xs text-[#8A7F76]">&bull;</span>
+                    <span class="text-xs font-medium text-[#C86D51] inline-flex items-center gap-1">
+                      <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                      ${escapeHtml(formatEntryDate(entry.date))}
+                    </span>
+                  </div>
+                  <div class="flex items-center gap-2 flex-wrap mt-0.5 text-xs text-[#6E655E]">
+                    ${entry.location ? `<span class="inline-flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3"></i>${escapeHtml(entry.location)}</span>` : ''}
+                    ${editor ? `<span class="text-[11px] text-[#8A7F76]">(Edited by ${escapeHtml(editor.name)})</span>` : ''}
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1 shrink-0">
+                <span class="hidden sm:inline-flex px-2.5 py-1 rounded-full text-[11px] font-medium border ${tagClass}">${escapeHtml(entry.tag)}</span>
+                <button type="button" data-edit-entry="${escapeHtml(entry.id)}" title="Edit memory (anyone can edit)" class="p-2 text-[#6E655E] hover:text-[#C86D51] hover:bg-[#FAF4F1] rounded-full transition-colors">
+                  <i data-lucide="edit-3" class="w-4 h-4"></i>
+                </button>
+                <button type="button" data-delete-entry="${escapeHtml(entry.id)}" title="Delete memory" class="p-2 text-[#6E655E] hover:text-red-600 hover:bg-red-50 rounded-full transition-colors">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Entry Content -->
+            <div class="mt-3.5">
+              <div class="flex items-center gap-2 mb-1.5">
+                <h3 class="font-serif-title text-xl font-semibold text-[#292421] leading-snug">${escapeHtml(entry.title)}</h3>
+              </div>
+              <span class="inline-flex sm:hidden mb-2 px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${tagClass}">${escapeHtml(entry.tag)}</span>
+              <p class="text-sm sm:text-[15px] text-[#3F3833] leading-relaxed whitespace-pre-line break-words">${escapeHtml(entry.body)}</p>
+            </div>
+
+            <!-- Photos -->
+            ${photoGridHtml}
+
+            <!-- Actions Bar -->
+            <div class="mt-4 pt-3 border-t border-[#F2ECE3] flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <button type="button" data-toggle-like="${escapeHtml(entry.id)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                  likedByMe ? 'bg-rose-50 text-rose-600 border border-rose-200' : 'bg-[#FAF7F2] text-[#6E655E] hover:text-rose-600 border border-transparent'
+                }">
+                  <i data-lucide="heart" class="w-3.5 h-3.5 ${likedByMe ? 'fill-rose-500 text-rose-500' : ''}"></i>
+                  <span>${likes.length}</span>
+                </button>
+
+                <button type="button" data-toggle-comments="${escapeHtml(entry.id)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[#FAF7F2] text-[#6E655E] hover:text-[#292421] transition-colors">
+                  <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                  <span>${comments.length} ${comments.length === 1 ? 'note' : 'notes'}</span>
+                </button>
+              </div>
+
+              <button type="button" data-edit-entry="${escapeHtml(entry.id)}" class="text-xs font-medium text-[#8A7F76] hover:text-[#C86D51] transition-colors">
+                Edit as ${escapeHtml(activeName)}
+              </button>
+            </div>
+
+            ${commentsHtml}
+          </article>
+        `;
+      }
+
+      function renderGallery(entries) {
+        const container = document.getElementById('galleryContainer');
+        const allPhotos = [];
+        entries.forEach(entry => {
+          (entry.photos || []).forEach((photo, idx) => {
+            allPhotos.push({
+              entryId: entry.id,
+              photoIdx: idx,
+              dataUrl: photo.dataUrl,
+              caption: photo.caption || entry.title,
+              title: entry.title,
+              date: formatEntryDate(entry.date),
+              author: getFriend(entry.authorId).name
+            });
+          });
+        });
+
+        if (!allPhotos.length) {
+          container.innerHTML = `
+            <div class="text-center py-14 bg-white rounded-3xl border border-dashed border-[#DFD6C8]">
+              <p class="font-serif-title text-lg font-semibold text-[#292421]">No photos in this view yet</p>
+              <p class="text-sm text-[#6E655E] mt-1">Add photos to any diary entry to build your shared photo wall.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${allPhotos.map(item => `
+              <div class="diary-card rounded-2xl overflow-hidden flex flex-col">
+                <div class="photo-tile aspect-[4/3] rounded-none" data-open-lightbox="${escapeHtml(item.entryId)}" data-photo-idx="${item.photoIdx}">
+                  <img src="${item.dataUrl}" alt="${escapeHtml(item.caption)}" class="w-full h-full object-cover" />
+                </div>
+                <div class="p-3.5">
+                  <p class="text-sm font-semibold text-[#292421] truncate">${escapeHtml(item.title)}</p>
+                  <p class="text-xs text-[#6E655E] mt-0.5 truncate">${escapeHtml(item.caption)}</p>
+                  <div class="flex items-center justify-between text-[11px] text-[#8A7F76] mt-2 pt-2 border-t border-[#F2ECE3]">
+                    <span>${escapeHtml(item.date)}</span>
+                    <span>By ${escapeHtml(item.author)}</span>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      function renderApp() {
+        renderHeader();
+        renderTagBar();
+        const filtered = getFilteredEntries();
+        const timelineEl = document.getElementById('timelineContainer');
+        const galleryEl = document.getElementById('galleryContainer');
+        const emptyEl = document.getElementById('emptyState');
+
+        document.getElementById('clearSearchBtn').classList.toggle('hidden', !searchQuery);
+        document.getElementById('sortToggleLabel').textContent = sortOrder === 'desc' ? 'Newest' : 'Oldest';
+
+        const viewTimelineBtn = document.getElementById('viewTimelineBtn');
+        const viewGalleryBtn = document.getElementById('viewGalleryBtn');
+        if (viewMode === 'timeline') {
+          viewTimelineBtn.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition-all bg-white text-[#292421] shadow-xs';
+          viewGalleryBtn.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition-all text-[#6E655E] hover:text-[#292421]';
+        } else {
+          viewGalleryBtn.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition-all bg-white text-[#292421] shadow-xs';
+          viewTimelineBtn.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition-all text-[#6E655E] hover:text-[#292421]';
+        }
+
+        if (!filtered.length) {
+          timelineEl.classList.add('hidden');
+          galleryEl.classList.add('hidden');
+          emptyEl.classList.remove('hidden');
+
+          const isFiltered = state.entries.length > 0;
+          document.getElementById('emptyStateTitle').textContent = isFiltered
+            ? 'No memories match your filter'
+            : 'Your shared diary is ready';
+          document.getElementById('emptyStateSubtitle').textContent = isFiltered
+            ? 'Try clearing your search or category filter to view all saved memories.'
+            : 'Start by writing your first memory with photos and dates, or connect cloud sync so your friends can write together.';
+          document.getElementById('resetFiltersBtn').classList.toggle('hidden', !isFiltered);
+          document.getElementById('emptySyncBtn').classList.toggle('hidden', isFiltered || state.syncConfig.enabled);
+        } else {
+          emptyEl.classList.add('hidden');
+          if (viewMode === 'timeline') {
+            timelineEl.classList.remove('hidden');
+            galleryEl.classList.add('hidden');
+            renderTimeline(filtered);
+          } else {
+            timelineEl.classList.add('hidden');
+            galleryEl.classList.remove('hidden');
+            renderGallery(filtered);
+          }
+        }
+
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+      }
+
+      // Onboarding Modal
+      function renderOnboardColors() {
+        const row = document.getElementById('onboardColorRow');
+        row.innerHTML = AVATAR_COLORS.map(c => `
+          <button type="button" data-onboard-color="${c}" class="w-8 h-8 rounded-full transition-transform ${
+            onboardColor === c ? 'ring-2 ring-offset-2 ring-[#292421] scale-110' : 'hover:scale-105'
+          }" style="background:${c}" aria-label="Pick avatar color"></button>
+        `).join('');
+      }
+
+      function openOnboardingModal() {
+        renderOnboardColors();
+        document.getElementById('onboardJoinedNotice').classList.toggle('hidden', !invitedViaLink);
+        document.getElementById('onboardingModal').classList.remove('hidden');
+        document.getElementById('onboardNameInput').focus();
+      }
+
+      // Draft Photos UI inside Entry Modal
+      function renderDraftPhotos() {
+        const grid = document.getElementById('draftPhotosGrid');
+        if (!draftPhotos.length) {
+          grid.innerHTML = '';
+          return;
+        }
+        grid.innerHTML = draftPhotos.map((p, idx) => `
+          <div class="relative bg-[#FAF7F2] border border-[#E9E2D7] rounded-2xl p-2 space-y-2">
+            <div class="relative aspect-[4/3] rounded-xl overflow-hidden bg-stone-200">
+              <img src="${p.dataUrl}" alt="Preview" class="w-full h-full object-cover" />
+              <button type="button" data-remove-draft-photo="${idx}" class="absolute top-1.5 right-1.5 p-1 rounded-full bg-black/65 hover:bg-red-600 text-white transition-colors" title="Remove photo">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <input type="text" data-draft-caption="${idx}" value="${escapeHtml(p.caption || '')}" placeholder="Add a photo caption..." class="w-full px-2.5 py-1.5 bg-white border border-[#E9E2D7] rounded-lg text-xs focus:outline-none focus:border-[#C86D51]" />
+          </div>
+        `).join('');
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      async function handlePhotoFiles(files) {
+        const list = Array.from(files || []).filter(f => f.type.startsWith('image/'));
+        if (!list.length) return;
+        for (const file of list) {
+          try {
+            const dataUrl = await compressImageFile(file);
+            draftPhotos.push({ id: generateId('p'), dataUrl, caption: '' });
+          } catch (err) {
+            showToast('Could not process one of the selected images.', 'error');
+          }
+        }
+        renderDraftPhotos();
+      }
+
+      // Entry Modal Open/Close
+      function openEntryModal(entryId = null) {
+        if (!ensureProfile()) return;
+        const modal = document.getElementById('entryModal');
+        const activeFriend = getFriend(state.currentFriendId);
+        document.getElementById('entryIdInput').value = entryId || '';
+
+        if (entryId) {
+          const entry = state.entries.find(e => e.id === entryId);
+          if (!entry) return;
+          document.getElementById('entryModalTitle').textContent = 'Edit Diary Entry';
+          document.getElementById('entryModalSubtitle').textContent =
+            `Originally by ${getFriend(entry.authorId).name} · Editing as ${activeFriend.name}`;
+          document.getElementById('entryDateInput').value = entry.date || todayISO();
+          document.getElementById('entryTagInput').value = entry.tag || 'Hangout';
+          document.getElementById('entryTitleInput').value = entry.title || '';
+          document.getElementById('entryLocationInput').value = entry.location || '';
+          document.getElementById('entryBodyInput').value = entry.body || '';
+          draftPhotos = (entry.photos || []).map(p => ({ ...p }));
+        } else {
+          document.getElementById('entryModalTitle').textContent = 'New Diary Entry';
+          document.getElementById('entryModalSubtitle').textContent = `Posting as ${activeFriend.name}`;
+          document.getElementById('entryDateInput').value = todayISO();
+          document.getElementById('entryTagInput').value = 'Hangout';
+          document.getElementById('entryTitleInput').value = '';
+          document.getElementById('entryLocationInput').value = '';
+          document.getElementById('entryBodyInput').value = '';
+          draftPhotos = [];
+        }
+
+        renderDraftPhotos();
+        modal.classList.remove('hidden');
+        document.getElementById('entryTitleInput').focus();
+      }
+
+      function closeEntryModal() {
+        document.getElementById('entryModal').classList.add('hidden');
+        document.getElementById('photoFileInput').value = '';
+      }
+
+      // Lightbox
+      function openLightbox(entryId, photoIdx) {
+        const entry = state.entries.find(e => e.id === entryId);
+        if (!entry || !entry.photos || !entry.photos.length) return;
+        lightboxItems = entry.photos.map(p => ({
+          dataUrl: p.dataUrl,
+          caption: p.caption || entry.title,
+          meta: `${entry.title} · ${formatEntryDate(entry.date)} · by ${getFriend(entry.authorId).name}`
+        }));
+        lightboxIndex = Math.max(0, Math.min(photoIdx, lightboxItems.length - 1));
+        updateLightboxUI();
+        document.getElementById('lightboxModal').classList.remove('hidden');
+      }
+
+      function updateLightboxUI() {
+        const item = lightboxItems[lightboxIndex];
+        if (!item) return;
+        document.getElementById('lightboxImage').src = item.dataUrl;
+        document.getElementById('lightboxCaption').textContent = item.caption;
+        document.getElementById('lightboxMeta').textContent = item.meta;
+        const multi = lightboxItems.length > 1;
+        document.getElementById('lightboxPrevBtn').classList.toggle('hidden', !multi);
+        document.getElementById('lightboxNextBtn').classList.toggle('hidden', !multi);
+      }
+
+      function closeLightbox() {
+        document.getElementById('lightboxModal').classList.add('hidden');
+      }
+
+      // Cloud Sync (Firebase Realtime Database REST API)
+      function buildFirebaseEndpoint(dbUrl, roomCode) {
+        const cleanUrl = (dbUrl || '').trim().replace(/\/+$/, '');
+        const cleanRoom = (roomCode || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+        if (!cleanUrl.startsWith('https://') || !cleanRoom) return null;
+        return `${cleanUrl}/shared_diaries/${cleanRoom}.json`;
+      }
+
+      function mergeRemoteData(remote) {
+        if (!remote || typeof remote !== 'object') return false;
+        let changed = false;
+
+        if (remote.diaryTitle && remote.diaryTitle !== state.diaryTitle) {
+          state.diaryTitle = remote.diaryTitle;
+          changed = true;
+        }
+
+        if (Array.isArray(remote.friends)) {
+          remote.friends.forEach(rf => {
+            if (rf && rf.id && !state.friends.some(lf => lf.id === rf.id)) {
+              state.friends.push(rf);
+              changed = true;
+            }
+          });
+        }
+
+        if (Array.isArray(remote.entries)) {
+          const byId = new Map(state.entries.map(e => [e.id, e]));
+          remote.entries.forEach(re => {
+            if (!re || !re.id) return;
+            const local = byId.get(re.id);
+            if (!local || (re.updatedAt || 0) > (local.updatedAt || 0)) {
+              byId.set(re.id, re);
+              changed = true;
+            }
+          });
+          if (changed) {
+            state.entries = Array.from(byId.values());
+          }
+        }
+        return changed;
+      }
+
+      async function pushToCloud() {
+        const endpoint = buildFirebaseEndpoint(state.syncConfig.dbUrl, state.syncConfig.roomCode);
+        if (!endpoint) return;
+        syncStatus = 'syncing';
+        renderHeader();
+        try {
+          const payload = {
+            diaryTitle: state.diaryTitle,
+            friends: state.friends,
+            entries: state.entries,
+            updatedAt: Date.now()
+          };
+          const res = await fetch(endpoint, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          syncStatus = 'synced';
+          hideSyncError();
+        } catch (err) {
+          syncStatus = 'error';
+          showSyncError('Could not reach Firebase URL. Check that the URL starts with https:// and Database rules allow read/write.');
+        }
+        renderHeader();
+      }
+
+      async function pullFromCloud(silent = true) {
+        const endpoint = buildFirebaseEndpoint(state.syncConfig.dbUrl, state.syncConfig.roomCode);
+        if (!endpoint) return;
+        if (!silent) {
+          syncStatus = 'syncing';
+          renderHeader();
+        }
+        try {
+          const res = await fetch(endpoint);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const remote = await res.json();
+          if (remote) {
+            const changed = mergeRemoteData(remote);
+            if (changed) {
+              saveState(false);
+              renderApp();
+            }
+          } else if (state.entries.length || state.friends.length) {
+            await pushToCloud();
+          }
+          syncStatus = 'synced';
+          hideSyncError();
+        } catch (err) {
+          syncStatus = 'error';
+          if (!silent) {
+            showSyncError('Sync failed — verify your Firebase URL and database permissions.');
+          }
+        }
+        renderHeader();
+      }
+
+      function startSyncPolling() {
+        stopSyncPolling();
+        if (!state.syncConfig.enabled) return;
+        pullFromCloud(false);
+        syncPollTimer = setInterval(() => pullFromCloud(true), 8000);
+      }
+
+      function stopSyncPolling() {
+        if (syncPollTimer) {
+          clearInterval(syncPollTimer);
+          syncPollTimer = null;
+        }
+      }
+
+      function showSyncError(msg) {
+        const box = document.getElementById('syncErrorBox');
+        box.textContent = msg;
+        box.classList.remove('hidden');
+      }
+
+      function hideSyncError() {
+        document.getElementById('syncErrorBox').classList.add('hidden');
+      }
+
+      function updateSyncModalButtons() {
+        const enabled = state.syncConfig.enabled;
+        document.getElementById('copyInviteLinkBtn').classList.toggle('hidden', !enabled);
+        document.getElementById('manualSyncNowBtn').classList.toggle('hidden', !enabled);
+        document.getElementById('disconnectSyncBtn').classList.toggle('hidden', !enabled);
+      }
+
+      function openSyncModal() {
+        document.getElementById('firebaseUrlInput').value = state.syncConfig.dbUrl || '';
+        document.getElementById('roomCodeInput').value = state.syncConfig.roomCode || '';
+        updateSyncModalButtons();
+        hideSyncError();
+        document.getElementById('syncModal').classList.remove('hidden');
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      // Event Listeners Setup
+      function bindEvents() {
+        // PWA Install Prompt
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          document.getElementById('installAppBtn').classList.remove('hidden');
+        });
+        document.getElementById('installAppBtn').addEventListener('click', async () => {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          document.getElementById('installAppBtn').classList.add('hidden');
+        });
+
+        // Onboarding Form
+        document.getElementById('onboardColorRow').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-onboard-color]');
+          if (!btn) return;
+          onboardColor = btn.getAttribute('data-onboard-color');
+          renderOnboardColors();
+        });
+        document.getElementById('onboardingForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('onboardNameInput').value.trim();
+          if (!name) return;
+          const existing = state.friends.find(f => f.name.toLowerCase() === name.toLowerCase());
+          if (existing) {
+            state.currentFriendId = existing.id;
+          } else {
+            const profile = { id: generateId('f'), name, color: onboardColor };
+            state.friends.push(profile);
+            state.currentFriendId = profile.id;
+          }
+          saveState(true);
+          document.getElementById('onboardingModal').classList.add('hidden');
+          renderApp();
+          showToast(`Welcome, ${name}!`, 'success');
+        });
+
+        // Friend dropdown toggle
+        const friendMenuBtn = document.getElementById('friendMenuBtn');
+        const friendDropdown = document.getElementById('friendDropdown');
+        friendMenuBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          friendDropdown.classList.toggle('hidden');
+        });
+        document.addEventListener('click', (e) => {
+          if (!document.getElementById('friendMenuWrapper').contains(e.target)) {
+            friendDropdown.classList.add('hidden');
+          }
+        });
+
+        // Select friend from dropdown
+        document.getElementById('friendListContainer').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-select-friend]');
+          if (!btn) return;
+          state.currentFriendId = btn.getAttribute('data-select-friend');
+          saveState(false);
+          friendDropdown.classList.add('hidden');
+          renderApp();
+          showToast(`Switched to ${getFriend(state.currentFriendId).name}`);
+        });
+
+        // Add Friend modal
+        const colorRow = document.getElementById('colorPickerRow');
+        function renderColorPicker() {
+          colorRow.innerHTML = AVATAR_COLORS.map(c => `
+            <button type="button" data-pick-color="${c}" class="w-8 h-8 rounded-full transition-transform ${
+              selectedFriendColor === c ? 'ring-2 ring-offset-2 ring-[#292421] scale-110' : 'hover:scale-105'
+            }" style="background:${c}" aria-label="Pick color"></button>
+          `).join('');
+        }
+        colorRow.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-pick-color]');
+          if (!btn) return;
+          selectedFriendColor = btn.getAttribute('data-pick-color');
+          renderColorPicker();
+        });
+
+        document.getElementById('openAddFriendBtn').addEventListener('click', () => {
+          friendDropdown.classList.add('hidden');
+          document.getElementById('newFriendNameInput').value = '';
+          selectedFriendColor = AVATAR_COLORS[state.friends.length % AVATAR_COLORS.length];
+          renderColorPicker();
+          document.getElementById('addFriendModal').classList.remove('hidden');
+          document.getElementById('newFriendNameInput').focus();
+        });
+        const closeAddFriend = () => document.getElementById('addFriendModal').classList.add('hidden');
+        document.getElementById('closeAddFriendBtn').addEventListener('click', closeAddFriend);
+        document.getElementById('cancelAddFriendBtn').addEventListener('click', closeAddFriend);
+        document.getElementById('addFriendForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('newFriendNameInput').value.trim();
+          if (!name) return;
+          const newFriend = { id: generateId('f'), name, color: selectedFriendColor };
+          state.friends.push(newFriend);
+          state.currentFriendId = newFriend.id;
+          saveState(true);
+          closeAddFriend();
+          renderApp();
+          showToast(`${name} joined the diary!`, 'success');
+        });
+
+        // Rename Diary
+        document.getElementById('editTitleBtn').addEventListener('click', () => {
+          document.getElementById('renameDiaryInput').value = state.diaryTitle;
+          document.getElementById('renameDiaryModal').classList.remove('hidden');
+          document.getElementById('renameDiaryInput').focus();
+        });
+        const closeRename = () => document.getElementById('renameDiaryModal').classList.add('hidden');
+        document.getElementById('closeRenameBtn').addEventListener('click', closeRename);
+        document.getElementById('cancelRenameBtn').addEventListener('click', closeRename);
+        document.getElementById('renameDiaryForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const val = document.getElementById('renameDiaryInput').value.trim();
+          if (!val) return;
+          state.diaryTitle = val;
+          saveState(true);
+          closeRename();
+          renderHeader();
+          showToast('Diary renamed');
+        });
+
+        // Search, Filter, Sort, View
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+          searchQuery = e.target.value;
+          renderApp();
+        });
+        document.getElementById('clearSearchBtn').addEventListener('click', () => {
+          searchQuery = '';
+          document.getElementById('searchInput').value = '';
+          renderApp();
+        });
+        document.getElementById('friendFilterSelect').addEventListener('change', (e) => {
+          filterFriend = e.target.value;
+          renderApp();
+        });
+        document.getElementById('sortToggleBtn').addEventListener('click', () => {
+          sortOrder = sortOrder === 'desc' ? 'asc' : 'desc';
+          renderApp();
+        });
+        document.getElementById('viewTimelineBtn').addEventListener('click', () => {
+          viewMode = 'timeline';
+          renderApp();
+        });
+        document.getElementById('viewGalleryBtn').addEventListener('click', () => {
+          viewMode = 'gallery';
+          renderApp();
+        });
+        document.getElementById('tagFilterBar').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-tag]');
+          if (!btn) return;
+          activeTag = btn.getAttribute('data-tag');
+          renderApp();
+        });
+        document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+          searchQuery = '';
+          activeTag = 'All';
+          filterFriend = 'all';
+          document.getElementById('searchInput').value = '';
+          renderApp();
+        });
+
+        // New Entry & Sync triggers
+        document.getElementById('openNewEntryBtn').addEventListener('click', () => openEntryModal(null));
+        document.getElementById('emptyNewEntryBtn').addEventListener('click', () => openEntryModal(null));
+        document.getElementById('emptySyncBtn').addEventListener('click', openSyncModal);
+        document.getElementById('closeEntryModalBtn').addEventListener('click', closeEntryModal);
+        document.getElementById('cancelEntryBtn').addEventListener('click', closeEntryModal);
+
+        // Photo file input & Drag-and-drop
+        const photoFileInput = document.getElementById('photoFileInput');
+        photoFileInput.addEventListener('change', (e) => {
+          handlePhotoFiles(e.target.files);
+          e.target.value = '';
+        });
+        const dropZone = document.getElementById('photoDropZone');
+        dropZone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          dropZone.classList.add('border-[#C86D51]', 'bg-[#FAF4F1]');
+        });
+        dropZone.addEventListener('dragleave', () => {
+          dropZone.classList.remove('border-[#C86D51]', 'bg-[#FAF4F1]');
+        });
+        dropZone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dropZone.classList.remove('border-[#C86D51]', 'bg-[#FAF4F1]');
+          handlePhotoFiles(e.dataTransfer.files);
+        });
+
+        // Draft photo caption / remove
+        const draftGrid = document.getElementById('draftPhotosGrid');
+        draftGrid.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-remove-draft-photo]');
+          if (!btn) return;
+          const idx = Number(btn.getAttribute('data-remove-draft-photo'));
+          draftPhotos.splice(idx, 1);
+          renderDraftPhotos();
+        });
+        draftGrid.addEventListener('input', (e) => {
+          const input = e.target.closest('[data-draft-caption]');
+          if (!input) return;
+          const idx = Number(input.getAttribute('data-draft-caption'));
+          if (draftPhotos[idx]) {
+            draftPhotos[idx].caption = input.value;
+          }
+        });
+
+        // Save Entry Form
+        document.getElementById('entryForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (!ensureProfile()) return;
+          const id = document.getElementById('entryIdInput').value;
+          const date = document.getElementById('entryDateInput').value || todayISO();
+          const tag = document.getElementById('entryTagInput').value;
+          const title = document.getElementById('entryTitleInput').value.trim();
+          const location = document.getElementById('entryLocationInput').value.trim();
+          const body = document.getElementById('entryBodyInput').value.trim();
+          if (!title || !body) return;
+
+          const now = Date.now();
+          if (id) {
+            const existing = state.entries.find(item => item.id === id);
+            if (existing) {
+              existing.date = date;
+              existing.tag = tag;
+              existing.title = title;
+              existing.location = location;
+              existing.body = body;
+              existing.photos = draftPhotos.map(p => ({ ...p }));
+              existing.updatedAt = now;
+              existing.lastEditedBy = state.currentFriendId;
+            }
+            showToast('Memory updated!', 'success');
+          } else {
+            state.entries.unshift({
+              id: generateId('e'),
+              date,
+              tag,
+              title,
+              location,
+              body,
+              authorId: state.currentFriendId,
+              createdAt: now,
+              updatedAt: now,
+              lastEditedBy: null,
+              photos: draftPhotos.map(p => ({ ...p })),
+              likes: [],
+              comments: []
+            });
+            showToast('New memory added!', 'success');
+          }
+
+          saveState(true);
+          closeEntryModal();
+          renderApp();
+        });
+
+        // Delegated Entry Actions (Timeline & Gallery)
+        const mainEl = document.querySelector('main');
+        mainEl.addEventListener('click', (e) => {
+          const editBtn = e.target.closest('[data-edit-entry]');
+          if (editBtn) {
+            openEntryModal(editBtn.getAttribute('data-edit-entry'));
+            return;
+          }
+
+          const delBtn = e.target.closest('[data-delete-entry]');
+          if (delBtn) {
+            pendingDeleteEntryId = delBtn.getAttribute('data-delete-entry');
+            const entry = state.entries.find(x => x.id === pendingDeleteEntryId);
+            document.getElementById('deleteModalMessage').textContent =
+              entry ? `Delete "${entry.title}" and its photos?` : 'Delete this entry?';
+            document.getElementById('deleteModal').classList.remove('hidden');
+            return;
+          }
+
+          const likeBtn = e.target.closest('[data-toggle-like]');
+          if (likeBtn) {
+            if (!ensureProfile()) return;
+            const entry = state.entries.find(x => x.id === likeBtn.getAttribute('data-toggle-like'));
+            if (!entry) return;
+            if (!Array.isArray(entry.likes)) entry.likes = [];
+            const idx = entry.likes.indexOf(state.currentFriendId);
+            if (idx >= 0) entry.likes.splice(idx, 1);
+            else entry.likes.push(state.currentFriendId);
+            entry.updatedAt = Date.now();
+            saveState(true);
+            renderApp();
+            return;
+          }
+
+          const toggleCommentsBtn = e.target.closest('[data-toggle-comments]');
+          if (toggleCommentsBtn) {
+            const eid = toggleCommentsBtn.getAttribute('data-toggle-comments');
+            expandedComments[eid] = !expandedComments[eid];
+            renderApp();
+            return;
+          }
+
+          const delCommentBtn = e.target.closest('[data-delete-comment]');
+          if (delCommentBtn) {
+            const cid = delCommentBtn.getAttribute('data-delete-comment');
+            const eid = delCommentBtn.getAttribute('data-entry-id');
+            const entry = state.entries.find(x => x.id === eid);
+            if (entry && Array.isArray(entry.comments)) {
+              entry.comments = entry.comments.filter(c => c.id !== cid);
+              entry.updatedAt = Date.now();
+              saveState(true);
+              renderApp();
+            }
+            return;
+          }
+
+          const lightboxTrigger = e.target.closest('[data-open-lightbox]');
+          if (lightboxTrigger) {
+            openLightbox(
+              lightboxTrigger.getAttribute('data-open-lightbox'),
+              Number(lightboxTrigger.getAttribute('data-photo-idx') || 0)
+            );
+          }
+        });
+
+        // Delegated Comment Submit
+        mainEl.addEventListener('submit', (e) => {
+          const form = e.target.closest('[data-comment-form]');
+          if (!form) return;
+          e.preventDefault();
+          if (!ensureProfile()) return;
+          const eid = form.getAttribute('data-comment-form');
+          const input = form.querySelector('input[name="commentText"]');
+          const text = (input.value || '').trim();
+          if (!text) return;
+          const entry = state.entries.find(x => x.id === eid);
+          if (!entry) return;
+          if (!Array.isArray(entry.comments)) entry.comments = [];
+          entry.comments.push({
+            id: generateId('c'),
+            authorId: state.currentFriendId,
+            text,
+            createdAt: Date.now()
+          });
+          entry.updatedAt = Date.now();
+          expandedComments[eid] = true;
+          saveState(true);
+          renderApp();
+        });
+
+        // Delete Confirm Modal
+        document.getElementById('cancelDeleteBtn').addEventListener('click', () => {
+          pendingDeleteEntryId = null;
+          document.getElementById('deleteModal').classList.add('hidden');
+        });
+        document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+          if (pendingDeleteEntryId) {
+            state.entries = state.entries.filter(x => x.id !== pendingDeleteEntryId);
+            saveState(true);
+            renderApp();
+            showToast('Memory deleted');
+          }
+          pendingDeleteEntryId = null;
+          document.getElementById('deleteModal').classList.add('hidden');
+        });
+
+        // Sync & Share Modal
+        document.getElementById('openSyncBtn').addEventListener('click', openSyncModal);
+        document.getElementById('closeSyncModalBtn').addEventListener('click', () => {
+          document.getElementById('syncModal').classList.add('hidden');
+        });
+        document.getElementById('syncConfigForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const dbUrl = document.getElementById('firebaseUrlInput').value.trim();
+          const roomCode = document.getElementById('roomCodeInput').value.trim();
+          if (!buildFirebaseEndpoint(dbUrl, roomCode)) {
+            showSyncError('Please enter a valid https:// Firebase URL and a Room Code (letters, numbers, dashes).');
+            return;
+          }
+          state.syncConfig = { enabled: true, dbUrl, roomCode };
+          saveState(false);
+          updateSyncModalButtons();
+          startSyncPolling();
+          showToast('Connecting to live diary...', 'info');
+        });
+        document.getElementById('copyInviteLinkBtn').addEventListener('click', async () => {
+          const base = window.location.origin + window.location.pathname;
+          const inviteUrl = `${base}?db=${encodeURIComponent(state.syncConfig.dbUrl)}&room=${encodeURIComponent(state.syncConfig.roomCode)}`;
+          await copyTextToClipboard(inviteUrl);
+          showToast('Invite link copied! Share it with your friends.', 'success');
+        });
+        document.getElementById('manualSyncNowBtn').addEventListener('click', async () => {
+          await pullFromCloud(false);
+          if (syncStatus === 'synced') showToast('Diary is up to date!', 'success');
+        });
+        document.getElementById('disconnectSyncBtn').addEventListener('click', () => {
+          stopSyncPolling();
+          state.syncConfig.enabled = false;
+          syncStatus = 'local';
+          saveState(false);
+          updateSyncModalButtons();
+          renderHeader();
+          showToast('Switched back to local mode');
+        });
+
+        // JSON Export / Import
+        document.getElementById('exportJsonBtn').addEventListener('click', () => {
+          const payload = {
+            diaryTitle: state.diaryTitle,
+            friends: state.friends,
+            entries: state.entries,
+            exportedAt: new Date().toISOString()
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = (state.diaryTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'shared-diary') + '.json';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('Diary backup downloaded!', 'success');
+        });
+
+        document.getElementById('importJsonInput').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(reader.result);
+              if (!parsed || !Array.isArray(parsed.entries)) {
+                throw new Error('Invalid diary file');
+              }
+              mergeRemoteData(parsed);
+              saveState(true);
+              renderApp();
+              document.getElementById('syncModal').classList.add('hidden');
+              showToast('Diary entries merged successfully!', 'success');
+            } catch (err) {
+              showToast('Could not read diary JSON file.', 'error');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        // Lightbox Controls
+        document.getElementById('closeLightboxBtn').addEventListener('click', closeLightbox);
+        document.getElementById('lightboxModal').addEventListener('click', (e) => {
+          if (e.target.id === 'lightboxModal') closeLightbox();
+        });
+        document.getElementById('lightboxPrevBtn').addEventListener('click', () => {
+          lightboxIndex = (lightboxIndex - 1 + lightboxItems.length) % lightboxItems.length;
+          updateLightboxUI();
+        });
+        document.getElementById('lightboxNextBtn').addEventListener('click', () => {
+          lightboxIndex = (lightboxIndex + 1) % lightboxItems.length;
+          updateLightboxUI();
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeLightbox();
+            closeEntryModal();
+            document.getElementById('addFriendModal').classList.add('hidden');
+            document.getElementById('renameDiaryModal').classList.add('hidden');
+            document.getElementById('deleteModal').classList.add('hidden');
+            document.getElementById('syncModal').classList.add('hidden');
+          } else if (!document.getElementById('lightboxModal').classList.contains('hidden')) {
+            if (e.key === 'ArrowLeft') {
+              lightboxIndex = (lightboxIndex - 1 + lightboxItems.length) % lightboxItems.length;
+              updateLightboxUI();
+            } else if (e.key === 'ArrowRight') {
+              lightboxIndex = (lightboxIndex + 1) % lightboxItems.length;
+              updateLightboxUI();
+            }
+          }
+        });
+      }
+
+      // Initialize
+      bindEvents();
+      renderApp();
+      if (state.syncConfig.enabled) {
+        startSyncPolling();
+      }
+      if (!hasActiveProfile()) {
+        openOnboardingModal();
+      }
+    })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>
