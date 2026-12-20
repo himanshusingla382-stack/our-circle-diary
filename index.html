@@ -397,7 +397,7 @@
   <!-- Delete Confirmation Modal -->
   <div id="deleteModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl border border-[#E9E2D7] shadow-2xl w-full max-w-sm p-6 animate-fade-up">
-      <h2 class="font-serif-title text-lg font-semibold mb-1.5">Delete this memory?</h2>
+      <h2 id="deleteModalTitle" class="font-serif-title text-lg font-semibold mb-1.5">Delete this memory?</h2>
       <p id="deleteModalMessage" class="text-sm text-[#6E655E] mb-5">This removes the entry and its photos from the diary.</p>
       <div class="flex justify-end gap-2">
         <button id="cancelDeleteBtn" type="button" class="px-4 py-2 rounded-full border border-[#E9E2D7] text-sm font-medium">Cancel</button>
@@ -627,7 +627,7 @@
       let searchQuery = '';
       let sortOrder = 'desc';
       let draftPhotos = [];
-      let pendingDeleteEntryId = null;
+      let pendingDeleteAction = null;
       let selectedFriendColor = AVATAR_COLORS[0];
       let onboardColor = AVATAR_COLORS[0];
       let expandedComments = {};
@@ -1012,8 +1012,6 @@
           `;
         }
 
-        const totalCommentCount = comments.reduce((sum, c) => sum + 1 + (Array.isArray(c.replies) ? c.replies.length : 0), 0);
-
         const commentsHtml = commentsOpen ? `
           <div class="mt-4 pt-4 border-t border-[#F0EAE1] space-y-3">
             ${comments.length ? `
@@ -1042,10 +1040,12 @@
                           </div>
 
                           ${isEditingThis ? `
-                            <form class="mt-1.5 flex items-center gap-1.5" data-save-edit-comment="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}">
-                              <input type="text" name="editText" required value="${escapeHtml(c.text)}" class="flex-1 px-3 py-1.5 bg-white border border-[#C86D51] rounded-xl text-sm focus:outline-none" />
-                              <button type="submit" class="px-2.5 py-1.5 rounded-xl bg-[#C86D51] text-white text-xs font-medium shrink-0">Save</button>
-                              <button type="button" data-cancel-inline-edit="1" class="px-2 py-1.5 rounded-xl bg-white border border-[#E9E2D7] text-xs text-[#6E655E] shrink-0">Cancel</button>
+                            <form class="mt-1.5 space-y-1.5" data-save-edit-comment="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}">
+                              <input type="text" name="editText" required value="${escapeHtml(c.text)}" class="w-full min-w-0 px-3 py-1.5 bg-white border border-[#C86D51] rounded-xl text-sm focus:outline-none" />
+                              <div class="flex items-center justify-end gap-1.5">
+                                <button type="button" data-cancel-inline-edit="1" class="px-3 py-1 rounded-full bg-white border border-[#E9E2D7] text-xs font-medium text-[#6E655E] hover:text-[#292421]">Cancel</button>
+                                <button type="submit" class="px-3.5 py-1 rounded-full bg-[#C86D51] hover:bg-[#B15B41] text-white text-xs font-medium">Save</button>
+                              </div>
                             </form>
                           ` : `
                             <p class="text-sm text-[#3F3833] mt-0.5 break-words">${escapeHtml(c.text)}</p>
@@ -1105,10 +1105,12 @@
                                     <span class="text-[10px] text-[#8A7F76] shrink-0">${escapeHtml(formatShortTime(r.createdAt))}</span>
                                   </div>
                                   ${isEditingReply ? `
-                                    <form class="mt-1.5 flex items-center gap-1.5" data-save-edit-reply="${escapeHtml(r.id)}" data-comment-id="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}">
-                                      <input type="text" name="editText" required value="${escapeHtml(r.text)}" class="flex-1 px-2.5 py-1 bg-white border border-[#C86D51] rounded-xl text-xs sm:text-sm focus:outline-none" />
-                                      <button type="submit" class="px-2.5 py-1 rounded-xl bg-[#C86D51] text-white text-xs font-medium shrink-0">Save</button>
-                                      <button type="button" data-cancel-inline-edit="1" class="px-2 py-1 rounded-xl bg-white border border-[#E9E2D7] text-xs text-[#6E655E] shrink-0">Cancel</button>
+                                    <form class="mt-1.5 space-y-1.5" data-save-edit-reply="${escapeHtml(r.id)}" data-comment-id="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}">
+                                      <input type="text" name="editText" required value="${escapeHtml(r.text)}" class="w-full min-w-0 px-2.5 py-1.5 bg-white border border-[#C86D51] rounded-xl text-xs sm:text-sm focus:outline-none" />
+                                      <div class="flex items-center justify-end gap-1.5">
+                                        <button type="button" data-cancel-inline-edit="1" class="px-2.5 py-1 rounded-full bg-white border border-[#E9E2D7] text-xs font-medium text-[#6E655E] hover:text-[#292421]">Cancel</button>
+                                        <button type="submit" class="px-3 py-1 rounded-full bg-[#C86D51] hover:bg-[#B15B41] text-white text-xs font-medium">Save</button>
+                                      </div>
                                     </form>
                                   ` : `
                                     <p class="text-xs sm:text-sm text-[#3F3833] mt-0.5 break-words">${escapeHtml(r.text)}</p>
@@ -1157,10 +1159,12 @@
                       ` : ''}
 
                       ${isReplyingHere ? `
-                        <form class="pl-7 sm:pl-9 flex items-center gap-1.5" data-reply-form="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}">
-                          <input type="text" name="replyText" required value="${escapeHtml(replyingTo.mentionName ? '@' + replyingTo.mentionName + ' ' : '')}" placeholder="Write a reply as ${escapeHtml(activeName)}..." class="flex-1 px-3 py-1.5 bg-white border border-[#C86D51] rounded-full text-xs sm:text-sm focus:outline-none" />
-                          <button type="submit" class="px-3 py-1.5 rounded-full bg-[#C86D51] hover:bg-[#B15B41] text-white text-xs font-medium shrink-0">Reply</button>
-                          <button type="button" data-cancel-reply="1" class="px-2 py-1.5 rounded-full text-xs text-[#6E655E] hover:text-[#292421] shrink-0">Cancel</button>
+                        <form class="pl-7 sm:pl-9 space-y-1.5" data-reply-form="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}">
+                          <input type="text" name="replyText" required value="${escapeHtml(replyingTo.mentionName ? '@' + replyingTo.mentionName + ' ' : '')}" placeholder="Write a reply as ${escapeHtml(activeName)}..." class="w-full min-w-0 px-3 py-1.5 bg-white border border-[#C86D51] rounded-xl text-xs sm:text-sm focus:outline-none" />
+                          <div class="flex items-center justify-end gap-1.5">
+                            <button type="button" data-cancel-reply="1" class="px-3 py-1 rounded-full bg-white border border-[#E9E2D7] text-xs font-medium text-[#6E655E] hover:text-[#292421]">Cancel</button>
+                            <button type="submit" class="px-3.5 py-1 rounded-full bg-[#C86D51] hover:bg-[#B15B41] text-white text-xs font-medium">Reply</button>
+                          </div>
                         </form>
                       ` : ''}
                     </div>
@@ -1170,7 +1174,7 @@
             ` : '<p class="text-xs text-[#8A7F76]">No comments yet — leave a comment as ' + escapeHtml(activeName) + '.</p>'}
 
             <form class="flex items-center gap-2" data-comment-form="${escapeHtml(entry.id)}">
-              <input type="text" name="commentText" required placeholder="Add a comment as ${escapeHtml(activeName)}..." class="flex-1 px-3.5 py-2 bg-[#FAF7F2] border border-[#E9E2D7] rounded-full text-sm focus:outline-none focus:bg-white focus:border-[#C86D51]" />
+              <input type="text" name="commentText" required placeholder="Add a comment as ${escapeHtml(activeName)}..." class="min-w-0 flex-1 px-3.5 py-2 bg-[#FAF7F2] border border-[#E9E2D7] rounded-full text-sm focus:outline-none focus:bg-white focus:border-[#C86D51]" />
               <button type="submit" class="px-3.5 py-2 rounded-full bg-[#292421] hover:bg-[#3F3833] text-white text-xs font-medium transition-colors shrink-0">Post</button>
             </form>
           </div>
@@ -1232,7 +1236,7 @@
 
                   <button type="button" data-toggle-comments="${escapeHtml(entry.id)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[#FAF7F2] text-[#6E655E] hover:text-[#292421] transition-colors">
                     <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
-                    <span>${totalCommentCount} ${totalCommentCount === 1 ? 'comment' : 'comments'}</span>
+                    <span>${comments.length} ${comments.length === 1 ? 'comment' : 'comments'}</span>
                   </button>
                 </div>
 
@@ -2517,10 +2521,12 @@
 
           const delBtn = e.target.closest('[data-delete-entry]');
           if (delBtn) {
-            pendingDeleteEntryId = delBtn.getAttribute('data-delete-entry');
-            const entry = state.entries.find(x => x.id === pendingDeleteEntryId);
+            const eid = delBtn.getAttribute('data-delete-entry');
+            const entry = state.entries.find(x => x.id === eid);
+            pendingDeleteAction = { type: 'entry', entryId: eid };
+            document.getElementById('deleteModalTitle').textContent = 'Delete this memory?';
             document.getElementById('deleteModalMessage').textContent =
-              entry && entry.title ? `Delete "${entry.title}" and its photos?` : 'Delete this memory and its photos?';
+              entry && entry.title ? `Delete "${entry.title}" and its photos for everyone?` : 'Delete this memory and its photos for everyone?';
             document.getElementById('deleteModal').classList.remove('hidden');
             return;
           }
@@ -2588,11 +2594,10 @@
             const entry = state.entries.find(x => x.id === eid);
             const comment = entry && Array.isArray(entry.comments) ? entry.comments.find(c => c.id === cid) : null;
             if (comment && comment.authorId === state.currentFriendId) {
-              entry.comments = entry.comments.filter(c => c.id !== cid);
-              entry.updatedAt = Date.now();
-              saveState(true);
-              renderApp();
-              showToast('Comment deleted');
+              pendingDeleteAction = { type: 'comment', entryId: eid, commentId: cid };
+              document.getElementById('deleteModalTitle').textContent = 'Delete this comment?';
+              document.getElementById('deleteModalMessage').textContent = 'This will permanently remove your comment and any replies under it.';
+              document.getElementById('deleteModal').classList.remove('hidden');
             }
             return;
           }
@@ -2674,11 +2679,10 @@
             const comment = entry && Array.isArray(entry.comments) ? entry.comments.find(c => c.id === cid) : null;
             const reply = comment && Array.isArray(comment.replies) ? comment.replies.find(r => r.id === rid) : null;
             if (reply && reply.authorId === state.currentFriendId) {
-              comment.replies = comment.replies.filter(r => r.id !== rid);
-              entry.updatedAt = Date.now();
-              saveState(true);
-              renderApp();
-              showToast('Reply deleted');
+              pendingDeleteAction = { type: 'reply', entryId: eid, commentId: cid, replyId: rid };
+              document.getElementById('deleteModalTitle').textContent = 'Delete this reply?';
+              document.getElementById('deleteModalMessage').textContent = 'This will permanently remove your reply.';
+              document.getElementById('deleteModal').classList.remove('hidden');
             }
             return;
           }
@@ -2857,21 +2861,45 @@
         });
 
         document.getElementById('cancelDeleteBtn').addEventListener('click', () => {
-          pendingDeleteEntryId = null;
+          pendingDeleteAction = null;
           document.getElementById('deleteModal').classList.add('hidden');
         });
         document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
-          if (pendingDeleteEntryId) {
-            if (!state.deletedIds || typeof state.deletedIds !== 'object') {
-              state.deletedIds = {};
+          if (pendingDeleteAction) {
+            const { type, entryId, commentId, replyId } = pendingDeleteAction;
+            if (type === 'entry') {
+              if (!state.deletedIds || typeof state.deletedIds !== 'object') {
+                state.deletedIds = {};
+              }
+              state.deletedIds[entryId] = Date.now();
+              state.entries = state.entries.filter(x => x.id !== entryId);
+              saveState(true);
+              renderApp();
+              showToast('Memory deleted for everyone');
+            } else if (type === 'comment') {
+              const entry = state.entries.find(x => x.id === entryId);
+              const comment = entry && Array.isArray(entry.comments) ? entry.comments.find(c => c.id === commentId) : null;
+              if (comment && comment.authorId === state.currentFriendId) {
+                entry.comments = entry.comments.filter(c => c.id !== commentId);
+                entry.updatedAt = Date.now();
+                saveState(true);
+                renderApp();
+                showToast('Comment deleted');
+              }
+            } else if (type === 'reply') {
+              const entry = state.entries.find(x => x.id === entryId);
+              const comment = entry && Array.isArray(entry.comments) ? entry.comments.find(c => c.id === commentId) : null;
+              const reply = comment && Array.isArray(comment.replies) ? comment.replies.find(r => r.id === replyId) : null;
+              if (reply && reply.authorId === state.currentFriendId) {
+                comment.replies = comment.replies.filter(r => r.id !== replyId);
+                entry.updatedAt = Date.now();
+                saveState(true);
+                renderApp();
+                showToast('Reply deleted');
+              }
             }
-            state.deletedIds[pendingDeleteEntryId] = Date.now();
-            state.entries = state.entries.filter(x => x.id !== pendingDeleteEntryId);
-            saveState(true);
-            renderApp();
-            showToast('Memory deleted for everyone');
           }
-          pendingDeleteEntryId = null;
+          pendingDeleteAction = null;
           document.getElementById('deleteModal').classList.add('hidden');
         });
 
