@@ -1,4 +1,4 @@
-const CACHE_NAME = 'our-circle-diary-v28';
+const CACHE_NAME = 'our-circle-diary-v29';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {

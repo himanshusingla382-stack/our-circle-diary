@@ -3041,14 +3041,7 @@
           <div class="toolbar"><button onclick="window.print()">Print / Save as PDF</button></div>
           <div class="cover"><h1>${escapeHtml(state.diaryTitle)}</h1><p>${escapeHtml(scopeTitle)} · ${list.length} ${list.length === 1 ? 'memory' : 'memories'}</p>${memberNames ? `<p>Circle: ${escapeHtml(memberNames)}</p>` : ''}</div>
           ${cardsHtml}
-        </div>  <script>
-    if ('serviceWorker' in navigator && location.protocol === 'https:') {
-      window.addEventListener('load', function () {
-        navigator.serviceWorker.register('./sw.js').catch(function () {});
-      });
-    }
-  </script>
-</body></html>`;
+        </div>` + '<' + '/body><' + '/html>';
 
         const w = window.open('', '_blank');
         if (w) {
@@ -4912,6 +4905,13 @@
         openOnboardingModal();
       }
     })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
   </script>
 </body>
 </html>
