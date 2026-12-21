@@ -137,6 +137,21 @@
           </div>
         </div>
 
+        <!-- Edit Notifications Button & Popover -->
+        <div class="relative" id="editNotifWrapper">
+          <button id="editNotifBtn" type="button" class="relative inline-flex items-center justify-center p-2 rounded-full bg-white border border-[#E9E2D7] hover:border-[#C86D51] text-[#292421] transition-colors" title="Edit Notifications" aria-label="Edit notifications">
+            <i data-lucide="bell" class="w-4 h-4 text-[#574F49]"></i>
+            <span id="editNotifBadge" class="hidden absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#C86D51] text-white text-[10px] font-bold flex items-center justify-center leading-none shadow-xs"></span>
+          </button>
+          <div id="editNotifPopover" class="hidden fixed inset-x-3 top-[64px] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 bg-white rounded-2xl border border-[#E9E2D7] shadow-2xl overflow-hidden z-50 animate-fade-up">
+            <div class="px-4 py-3 border-b border-[#EFE9DF] flex items-center justify-between gap-2">
+              <p class="text-xs font-semibold uppercase tracking-wider text-[#6E655E]">Edit Notifications</p>
+              <button id="markAllEditsReadBtn" type="button" class="text-[11px] font-medium text-[#C86D51] hover:underline">Mark all read</button>
+            </div>
+            <div id="editNotifList" class="max-h-72 overflow-y-auto divide-y divide-[#F4EFE6]"></div>
+          </div>
+        </div>
+
         <!-- Share / Cloud Sync Button -->
         <button id="openSyncBtn" type="button" class="inline-flex items-center gap-1.5 p-2 sm:px-3 sm:py-2 rounded-full bg-white border border-[#E9E2D7] hover:border-[#C86D51] text-sm font-medium text-[#292421] transition-colors" title="Share & Online Sync">
           <i data-lucide="cloud" class="w-4 h-4 text-[#C86D51]"></i>
@@ -174,12 +189,51 @@
             <option value="all">All friends</option>
           </select>
 
-          <div class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white border border-[#E9E2D7] focus-within:border-[#C86D51] rounded-full text-xs sm:text-sm text-[#292421]">
-            <i data-lucide="calendar" class="w-3.5 h-3.5 text-[#6E655E] shrink-0"></i>
-            <input id="dateFilterInput" type="date" aria-label="Filter by date" class="bg-transparent text-xs sm:text-sm text-[#292421] focus:outline-none w-[112px] sm:w-[126px]" />
-            <button id="clearDateFilterBtn" type="button" title="Clear date filter" class="hidden text-[#8A7F76] hover:text-[#292421] pl-0.5">
-              <i data-lucide="x" class="w-3.5 h-3.5"></i>
-            </button>
+          <div class="relative" id="calendarFilterWrapper">
+            <div class="inline-flex items-center bg-white border border-[#E9E2D7] hover:border-[#C86D51] rounded-full text-xs sm:text-sm text-[#292421] transition-colors">
+              <button id="dateFilterBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full">
+                <i data-lucide="calendar-days" class="w-3.5 h-3.5 text-[#C86D51] shrink-0"></i>
+                <span id="dateFilterLabel">Date</span>
+              </button>
+              <button id="clearDateFilterBtn" type="button" title="Clear date filter" class="hidden pr-2.5 pl-0.5 py-2 text-[#8A7F76] hover:text-[#292421]">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+
+            <!-- Mobile-First Calendar Heatmap Popover -->
+            <div id="calendarPopover" class="hidden fixed inset-x-3 top-[124px] sm:absolute sm:inset-x-auto sm:left-0 sm:top-auto sm:mt-2 sm:w-80 bg-white rounded-2xl border border-[#E9E2D7] shadow-2xl p-4 z-50 animate-fade-up">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <button id="calPrevMonthBtn" type="button" class="p-1.5 rounded-full hover:bg-[#FAF7F2] text-[#574F49]" aria-label="Previous month">
+                  <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                </button>
+                <div class="flex items-center gap-1.5">
+                  <select id="calMonthSelect" aria-label="Month" class="px-2 py-1 bg-[#FAF7F2] border border-[#E9E2D7] rounded-lg text-xs font-semibold text-[#292421] focus:outline-none focus:border-[#C86D51]"></select>
+                  <select id="calYearSelect" aria-label="Year" class="px-2 py-1 bg-[#FAF7F2] border border-[#E9E2D7] rounded-lg text-xs font-semibold text-[#292421] focus:outline-none focus:border-[#C86D51]"></select>
+                </div>
+                <button id="calNextMonthBtn" type="button" class="p-1.5 rounded-full hover:bg-[#FAF7F2] text-[#574F49]" aria-label="Next month">
+                  <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+              </div>
+
+              <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold uppercase text-[#8A7F76] mb-1.5">
+                <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+              </div>
+              <div id="calDaysGrid" class="grid grid-cols-7 gap-1"></div>
+
+              <div class="mt-3 pt-2.5 border-t border-[#F0EAE1] flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5 text-[10px] text-[#6E655E]">
+                  <span>Posts:</span>
+                  <span class="inline-flex items-center gap-0.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#FAF7F2] border border-[#E9E2D7]"></span>0</span>
+                  <span class="inline-flex items-center gap-0.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#F7DDD3]"></span>1</span>
+                  <span class="inline-flex items-center gap-0.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#E5A38C]"></span>2</span>
+                  <span class="inline-flex items-center gap-0.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#C86D51]"></span>3+</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button id="calTodayBtn" type="button" class="text-[11px] font-medium text-[#C86D51] hover:underline">Today</button>
+                  <button id="calClearBtn" type="button" class="text-[11px] font-medium text-[#6E655E] hover:text-[#292421]">Clear</button>
+                </div>
+              </div>
+            </div>
           </div>
 
           <button id="sortToggleBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-[#E9E2D7] hover:border-[#D5C9B8] rounded-full text-xs sm:text-sm font-medium text-[#292421] transition-colors">
@@ -272,7 +326,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <label for="entryDateInput" class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E] mb-1.5">Date</label>
-            <input id="entryDateInput" type="date" required class="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E9E2D7] rounded-xl text-sm focus:outline-none focus:bg-white focus:border-[#C86D51]" />
+            <input id="entryDateInput" type="date" min="1900-01-01" max="2100-12-31" required class="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E9E2D7] rounded-xl text-sm focus:outline-none focus:bg-white focus:border-[#C86D51]" />
           </div>
           <div>
             <label for="entryLocationInput" class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E] mb-1.5">Location (optional)</label>
@@ -286,7 +340,10 @@
         </div>
 
         <div>
-          <label for="entryBodyInput" class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E] mb-1.5">Memory / Story (optional)</label>
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <label for="entryBodyInput" class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E]">Memory / Story (optional)</label>
+            <span id="entryBodyCharCount" class="text-[11px] font-medium text-[#8A7F76]">0 characters</span>
+          </div>
           <textarea id="entryBodyInput" rows="4" placeholder="Write what happened, inside jokes, highlights..." class="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E9E2D7] rounded-xl text-sm leading-relaxed focus:outline-none focus:bg-white focus:border-[#C86D51] resize-y"></textarea>
         </div>
 
@@ -300,7 +357,7 @@
           <label id="photoDropZone" for="photoFileInput" class="flex flex-col items-center justify-center gap-1.5 p-5 border-2 border-dashed border-[#DFD6C8] hover:border-[#C86D51] rounded-2xl bg-[#FAF7F2]/70 hover:bg-[#FAF4F1]/60 cursor-pointer transition-colors text-center">
             <i data-lucide="image-plus" class="w-6 h-6 text-[#C86D51]"></i>
             <span class="text-sm font-medium text-[#292421]">Click to add photos or drag &amp; drop</span>
-            <span class="text-xs text-[#8A7F76]">JPG, PNG, WebP — multiple files supported</span>
+            <span class="text-xs text-[#8A7F76]">JPG, PNG, SVG, WebP, GIF — multiple files supported</span>
             <input id="photoFileInput" type="file" accept="image/*" multiple class="hidden" />
           </label>
 
@@ -375,6 +432,22 @@
           <button type="submit" class="px-4 py-2 rounded-full bg-[#C86D51] hover:bg-[#B15B41] text-white text-sm font-medium">Save Name</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Edit History Modal -->
+  <div id="editHistoryModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl border border-[#E9E2D7] shadow-2xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden animate-fade-up">
+      <div class="px-5 py-4 border-b border-[#EFE9DF] flex items-center justify-between">
+        <div>
+          <h2 class="font-serif-title text-lg font-semibold">Edit History</h2>
+          <p id="editHistorySubtitle" class="text-xs text-[#6E655E] mt-0.5"></p>
+        </div>
+        <button id="closeEditHistoryBtn" type="button" class="p-1.5 text-[#8A7F76] hover:text-[#292421] hover:bg-[#FAF7F2] rounded-full">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="editHistoryBody" class="p-5 space-y-3 overflow-y-auto"></div>
     </div>
   </div>
 
@@ -578,10 +651,16 @@
   </div>
 
   <!-- Photo Lightbox Modal -->
-  <div id="lightboxModal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-xs flex items-center justify-center p-4">
-    <button id="closeLightboxBtn" type="button" class="absolute top-4 right-4 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors" aria-label="Close lightbox">
-      <i data-lucide="x" class="w-5 h-5"></i>
-    </button>
+  <div id="lightboxModal" class="hidden fixed inset-0 z-[60] bg-black/90 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="absolute top-4 right-4 flex items-center gap-2">
+      <button id="lightboxDownloadBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-medium transition-colors" aria-label="Download photo" title="Download photo">
+        <i data-lucide="download" class="w-4 h-4"></i>
+        <span>Download</span>
+      </button>
+      <button id="closeLightboxBtn" type="button" class="p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors" aria-label="Close lightbox">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
     <button id="lightboxPrevBtn" type="button" class="hidden absolute left-3 sm:left-6 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors" aria-label="Previous photo">
       <i data-lucide="chevron-left" class="w-6 h-6"></i>
     </button>
@@ -624,6 +703,8 @@
       let viewMode = 'timeline';
       let filterFriend = 'all';
       let filterDate = '';
+      let calViewYear = new Date().getFullYear();
+      let calViewMonth = new Date().getMonth();
       let searchQuery = '';
       let sortOrder = 'desc';
       let draftPhotos = [];
@@ -777,16 +858,18 @@
       function formatEntryDate(dateStr) {
         if (!dateStr) return '';
         const parts = dateStr.split('-').map(Number);
-        if (parts.length !== 3) return dateStr;
-        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        if (parts.length !== 3 || parts.some(isNaN)) return dateStr;
+        const d = new Date(2000, parts[1] - 1, parts[2]);
+        d.setFullYear(parts[0]);
         return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
       }
 
       function formatMonthGroup(dateStr) {
         if (!dateStr) return 'Undated';
         const parts = dateStr.split('-').map(Number);
-        if (parts.length !== 3) return 'Undated';
-        const d = new Date(parts[0], parts[1] - 1, 1);
+        if (parts.length !== 3 || parts.some(isNaN)) return 'Undated';
+        const d = new Date(2000, parts[1] - 1, 1);
+        d.setFullYear(parts[0]);
         return d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
       }
 
@@ -841,18 +924,34 @@
         }, 2800);
       }
 
-      // Image compression via Canvas
+      // Image compression via Canvas (preserves animated GIFs & transparent PNG/SVG/WebP)
       function compressImageFile(file) {
         return new Promise((resolve, reject) => {
+          const isGif = file.type === 'image/gif' || /\.gif$/i.test(file.name || '');
+          const isTransparentType =
+            file.type === 'image/png' ||
+            file.type === 'image/svg+xml' ||
+            file.type === 'image/webp' ||
+            /\.(png|svg|webp)$/i.test(file.name || '');
+
           const reader = new FileReader();
           reader.onerror = () => reject(new Error('Could not read image'));
           reader.onload = () => {
+            // Keep animated GIFs intact without freezing via canvas
+            if (isGif) {
+              if (file.size > 5 * 1024 * 1024) {
+                showToast('GIF is over 5 MB — smaller GIFs sync much faster.', 'error');
+              }
+              resolve(reader.result);
+              return;
+            }
+
             const img = new Image();
             img.onerror = () => reject(new Error('Invalid image file'));
             img.onload = () => {
               const maxDim = 1024;
-              let w = img.width;
-              let h = img.height;
+              let w = img.naturalWidth || img.width || 800;
+              let h = img.naturalHeight || img.height || 600;
               if (w > maxDim || h > maxDim) {
                 if (w > h) {
                   h = Math.round((h * maxDim) / w);
@@ -866,9 +965,21 @@
               canvas.width = w;
               canvas.height = h;
               const ctx = canvas.getContext('2d');
-              ctx.drawImage(img, 0, 0, w, h);
-              const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
-              resolve(dataUrl);
+              if (isTransparentType) {
+                ctx.clearRect(0, 0, w, h);
+                ctx.drawImage(img, 0, 0, w, h);
+                const webpUrl = canvas.toDataURL('image/webp', 0.84);
+                if (webpUrl.startsWith('data:image/webp')) {
+                  resolve(webpUrl);
+                } else {
+                  resolve(canvas.toDataURL('image/png'));
+                }
+              } else {
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, w, h);
+                ctx.drawImage(img, 0, 0, w, h);
+                resolve(canvas.toDataURL('image/jpeg', 0.78));
+              }
             };
             img.src = reader.result;
           };
@@ -1037,6 +1148,9 @@
             <div class="mt-4">
               <div class="photo-tile relative max-h-[420px]" data-open-lightbox="${escapeHtml(entry.id)}" data-photo-idx="0">
                 <img src="${photos[0].dataUrl}" alt="${escapeHtml(photos[0].caption || entry.title)}" class="w-full max-h-[420px] object-cover" />
+                <button type="button" data-download-entry-photo="${escapeHtml(entry.id)}" data-photo-idx="0" title="Download photo" aria-label="Download photo" class="absolute top-2.5 right-2.5 p-2 rounded-full bg-black/55 hover:bg-black/75 text-white backdrop-blur-xs transition-colors">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                </button>
               </div>
               ${photos[0].caption ? `<p class="text-xs text-[#6E655E] mt-1.5 italic">${escapeHtml(photos[0].caption)}</p>` : ''}
             </div>
@@ -1047,8 +1161,11 @@
             <div class="grid ${cols} gap-2.5 mt-4">
               ${photos.map((p, idx) => `
                 <div class="space-y-1">
-                  <div class="photo-tile aspect-[4/3]" data-open-lightbox="${escapeHtml(entry.id)}" data-photo-idx="${idx}">
+                  <div class="photo-tile relative aspect-[4/3]" data-open-lightbox="${escapeHtml(entry.id)}" data-photo-idx="${idx}">
                     <img src="${p.dataUrl}" alt="${escapeHtml(p.caption || entry.title)}" class="w-full h-full object-cover" />
+                    <button type="button" data-download-entry-photo="${escapeHtml(entry.id)}" data-photo-idx="${idx}" title="Download photo" aria-label="Download photo" class="absolute top-2 right-2 p-1.5 rounded-full bg-black/55 hover:bg-black/75 text-white backdrop-blur-xs transition-colors">
+                      <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    </button>
                   </div>
                   ${p.caption ? `<p class="text-[11px] text-[#6E655E] truncate">${escapeHtml(p.caption)}</p>` : ''}
                 </div>
@@ -1244,9 +1361,10 @@
                       ${escapeHtml(formatEntryDate(entry.date))}
                     </span>
                   </div>
-                  <div class="flex items-center gap-2 flex-wrap mt-0.5 text-xs text-[#6E655E]">
+                  <div class="flex items-center gap-x-2 gap-y-0.5 flex-wrap mt-0.5 text-xs text-[#6E655E]">
                     ${entry.location ? `<span class="inline-flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3"></i>${escapeHtml(entry.location)}</span>` : ''}
-                    ${editor ? `<span class="text-[11px] text-[#8A7F76]">(Edited by ${escapeHtml(editor.name)})</span>` : ''}
+                    ${entry.body ? `<span class="text-[11px] text-[#8A7F76]">${entry.body.length} ${entry.body.length === 1 ? 'char' : 'chars'}</span>` : ''}
+                    ${editor ? `<button type="button" data-open-edit-history="${escapeHtml(entry.id)}" class="text-[11px] text-[#8A7F76] hover:text-[#C86D51] underline decoration-dotted underline-offset-2 text-left transition-colors">Edited by ${escapeHtml(editor.name)} · ${escapeHtml(formatShortTime(entry.updatedAt))}</button>` : ''}
                   </div>
                 </div>
               </div>
@@ -1369,6 +1487,9 @@
 
         document.getElementById('clearSearchBtn').classList.toggle('hidden', !searchQuery);
         document.getElementById('clearDateFilterBtn').classList.toggle('hidden', !filterDate);
+        document.getElementById('dateFilterLabel').textContent = filterDate ? formatEntryDate(filterDate) : 'Date';
+        renderCalendarHeatmap();
+        renderEditNotifications();
         document.getElementById('sortToggleLabel').textContent = sortOrder === 'desc' ? 'Newest' : 'Oldest';
 
         const viewTimelineBtn = document.getElementById('viewTimelineBtn');
@@ -1441,10 +1562,14 @@
           <div class="relative bg-[#FAF7F2] border border-[#E9E2D7] rounded-2xl p-2 space-y-2">
             <div class="relative aspect-[4/3] rounded-xl overflow-hidden bg-stone-200">
               <img src="${p.dataUrl}" alt="Preview" class="w-full h-full object-cover" />
+              ${p.dataUrl && p.dataUrl.startsWith('data:image/gif') ? `
+              <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full bg-black/70 text-white text-[10px] font-semibold tracking-wide">GIF</span>
+              ` : `
               <button type="button" data-edit-draft-photo="${idx}" class="absolute top-1.5 left-1.5 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-black/70 hover:bg-[#C86D51] text-white text-[11px] font-medium transition-colors" title="Edit photo (crop, draw, text, sticker)">
                 <i data-lucide="sliders-horizontal" class="w-3 h-3"></i>
                 <span>Edit</span>
               </button>
+              `}
               <button type="button" data-remove-draft-photo="${idx}" class="absolute top-1.5 right-1.5 p-1 rounded-full bg-black/65 hover:bg-red-600 text-white transition-colors" title="Remove photo">
                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
               </button>
@@ -1497,9 +1622,15 @@
           draftPhotos = [];
         }
 
+        updateBodyCharCount();
         renderDraftPhotos();
         modal.classList.remove('hidden');
         document.getElementById('entryTitleInput').focus();
+      }
+
+      function updateBodyCharCount() {
+        const len = (document.getElementById('entryBodyInput').value || '').length;
+        document.getElementById('entryBodyCharCount').textContent = `${len} ${len === 1 ? 'character' : 'characters'}`;
       }
 
       function closeEntryModal() {
@@ -1799,7 +1930,14 @@
       document.getElementById('savePhotoEditorBtn').addEventListener('click', () => {
         if (editorPhotoIndex < 0 || !draftPhotos[editorPhotoIndex]) return;
         drawEditorScene(false);
-        const dataUrl = editorCanvas.toDataURL('image/jpeg', 0.84);
+        const isTrans = editorOriginalSrc.startsWith('data:image/png') || editorOriginalSrc.startsWith('data:image/webp') || editorOriginalSrc.startsWith('data:image/svg');
+        let dataUrl;
+        if (isTrans) {
+          const webp = editorCanvas.toDataURL('image/webp', 0.86);
+          dataUrl = webp.startsWith('data:image/webp') ? webp : editorCanvas.toDataURL('image/png');
+        } else {
+          dataUrl = editorCanvas.toDataURL('image/jpeg', 0.84);
+        }
         draftPhotos[editorPhotoIndex].dataUrl = dataUrl;
         renderDraftPhotos();
         closePhotoEditor();
@@ -1906,6 +2044,378 @@
       });
 
       // Lightbox
+      const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+      function getDatePostCounts() {
+        const counts = {};
+        state.entries.forEach(e => {
+          if (e && e.date) {
+            counts[e.date] = (counts[e.date] || 0) + 1;
+          }
+        });
+        return counts;
+      }
+
+      function renderCalendarHeatmap() {
+        const monthSel = document.getElementById('calMonthSelect');
+        const yearSel = document.getElementById('calYearSelect');
+        if (!monthSel || !yearSel) return;
+
+        if (!monthSel.options.length) {
+          monthSel.innerHTML = MONTH_NAMES.map((m, idx) => `<option value="${idx}">${m}</option>`).join('');
+        }
+        monthSel.value = String(calViewMonth);
+
+        // Populate realistic years 1900-2100 once
+        if (!yearSel.options.length) {
+          let yHtml = '';
+          for (let y = 2100; y >= 1900; y--) {
+            yHtml += `<option value="${y}">${y}</option>`;
+          }
+          yearSel.innerHTML = yHtml;
+        }
+        yearSel.value = String(Math.max(1900, Math.min(2100, calViewYear)));
+
+        const counts = getDatePostCounts();
+        const firstDay = new Date(calViewYear, calViewMonth, 1).getDay();
+        const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+        const todayStr = todayISO();
+
+        let cells = '';
+        for (let i = 0; i < firstDay; i++) {
+          cells += '<div></div>';
+        }
+        for (let day = 1; day <= daysInMonth; day++) {
+          const iso = `${calViewYear}-${String(calViewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const count = counts[iso] || 0;
+          const isSelected = filterDate === iso;
+          const isToday = todayStr === iso;
+
+          let bgClass = 'bg-[#FAF7F2] text-[#6E655E] hover:bg-[#F1EAE0]';
+          if (count === 1) bgClass = 'bg-[#F7DDD3] text-[#7C3420] font-semibold hover:bg-[#F2CEBF]';
+          else if (count === 2) bgClass = 'bg-[#E5A38C] text-[#4A1C10] font-semibold hover:bg-[#DE9379]';
+          else if (count >= 3) bgClass = 'bg-[#C86D51] text-white font-bold hover:bg-[#B15B41]';
+
+          const ringClass = isSelected
+            ? 'ring-2 ring-[#292421]'
+            : (isToday ? 'ring-1 ring-[#C86D51]' : '');
+
+          cells += `
+            <button type="button" data-cal-date="${iso}" title="${count} ${count === 1 ? 'memory' : 'memories'} on ${iso}" class="relative h-9 rounded-xl text-xs flex flex-col items-center justify-center transition-all ${bgClass} ${ringClass}">
+              <span>${day}</span>
+              ${count > 0 ? `<span class="text-[9px] leading-none opacity-85">${count}</span>` : ''}
+            </button>
+          `;
+        }
+        document.getElementById('calDaysGrid').innerHTML = cells;
+      }
+
+      const LAST_SEEN_EDIT_KEY = 'our_circle_last_seen_edit_at';
+      let editHistoryPhotoLookup = [];
+
+      function downloadDataUrl(dataUrl, baseName) {
+        if (!dataUrl) return;
+        const mimeMatch = dataUrl.match(/^data:([^;]+);/);
+        const mime = mimeMatch ? mimeMatch[1].toLowerCase() : 'image/jpeg';
+        const extMap = {
+          'image/gif': 'gif',
+          'image/png': 'png',
+          'image/webp': 'webp',
+          'image/svg+xml': 'svg',
+          'image/jpeg': 'jpg'
+        };
+        const ext = extMap[mime] || 'jpg';
+        const safeBase = (baseName || 'memory-photo').replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'memory-photo';
+        const filename = `${safeBase}.${ext}`;
+        try {
+          const parts = dataUrl.split(',');
+          const binary = atob(parts[1] || '');
+          const len = binary.length;
+          const bytes = new Uint8Array(len);
+          for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+          const blob = new Blob([bytes], { type: mime });
+          const blobUrl = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = blobUrl;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+        } catch (err) {
+          const a = document.createElement('a');
+          a.href = dataUrl;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        }
+        showToast('Downloading photo...', 'success');
+      }
+
+      function openStandaloneLightbox(dataUrl, caption, meta) {
+        if (!dataUrl) return;
+        lightboxItems = [{ dataUrl, caption: caption || '', meta: meta || '' }];
+        lightboxIndex = 0;
+        updateLightboxUI();
+        document.getElementById('lightboxModal').classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function normalizeChangeField(field) {
+        if (!field) return 'Update';
+        return field === 'Story' ? 'Memory' : field;
+      }
+
+      function registerHistoryPhoto(dataUrl, caption, label) {
+        const idx = editHistoryPhotoLookup.length;
+        editHistoryPhotoLookup.push({ dataUrl, caption: caption || '', label: label || 'Photo' });
+        return idx;
+      }
+
+      function renderHistoryPhotoCard(photoIdx, dataUrl, caption, badgeText, badgeClass) {
+        return `
+          <div class="rounded-xl border border-[#EFE9DF] bg-[#FAF7F2] overflow-hidden">
+            <div class="relative aspect-[4/3] bg-[#F3ECE2] cursor-pointer group" data-open-history-photo="${photoIdx}">
+              <img src="${dataUrl}" alt="${escapeHtml(caption || badgeText)}" class="w-full h-full object-cover" />
+              <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold ${badgeClass}">${escapeHtml(badgeText)}</span>
+              <button type="button" data-download-history-photo="${photoIdx}" title="Download photo" aria-label="Download photo" class="absolute top-1.5 right-1.5 p-1.5 rounded-full bg-black/60 hover:bg-black/80 text-white transition-colors">
+                <i data-lucide="download" class="w-3 h-3"></i>
+              </button>
+            </div>
+            <div class="px-2 py-1.5 flex items-center justify-between gap-1.5">
+              <span class="text-[10px] text-[#6E655E] truncate">${escapeHtml(caption || 'Tap photo to view')}</span>
+              <button type="button" data-download-history-photo="${photoIdx}" class="text-[10px] font-semibold text-[#C86D51] hover:underline shrink-0">Download</button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderEditChangeItem(ch) {
+        const fieldLabel = escapeHtml(normalizeChangeField(ch.field));
+        if (Array.isArray(ch.photoChanges) && ch.photoChanges.length) {
+          const cardsHtml = ch.photoChanges.map(pc => {
+            if (pc.type === 'removed' && pc.photo && pc.photo.dataUrl) {
+              const pIdx = registerHistoryPhoto(pc.photo.dataUrl, pc.photo.caption, 'Removed photo');
+              return renderHistoryPhotoCard(pIdx, pc.photo.dataUrl, pc.photo.caption, 'Removed', 'bg-[#9F1239] text-white');
+            }
+            if (pc.type === 'added' && pc.photo && pc.photo.dataUrl) {
+              const pIdx = registerHistoryPhoto(pc.photo.dataUrl, pc.photo.caption, 'Added photo');
+              return renderHistoryPhotoCard(pIdx, pc.photo.dataUrl, pc.photo.caption, 'Added', 'bg-[#166534] text-white');
+            }
+            if (pc.type === 'edited' && pc.before && pc.after) {
+              const bIdx = registerHistoryPhoto(pc.before.dataUrl, pc.before.caption, 'Old photo (Before edit)');
+              const aIdx = registerHistoryPhoto(pc.after.dataUrl, pc.after.caption, 'Edited photo (After)');
+              return `
+                <div class="space-y-1.5">
+                  <p class="text-[11px] font-medium text-[#574F49]">Edited photo (tap to view or download old version)</p>
+                  <div class="grid grid-cols-2 gap-2">
+                    ${renderHistoryPhotoCard(bIdx, pc.before.dataUrl, pc.before.caption || 'Before', 'Before', 'bg-[#9F1239] text-white')}
+                    ${renderHistoryPhotoCard(aIdx, pc.after.dataUrl, pc.after.caption || 'After', 'After', 'bg-[#166534] text-white')}
+                  </div>
+                </div>
+              `;
+            }
+            if (pc.type === 'caption') {
+              const thumb = pc.photo && pc.photo.dataUrl
+                ? (() => {
+                    const cIdx = registerHistoryPhoto(pc.photo.dataUrl, pc.to || pc.from || '', 'Photo caption updated');
+                    return `<img src="${pc.photo.dataUrl}" data-open-history-photo="${cIdx}" alt="Photo" class="w-11 h-11 rounded-lg object-cover shrink-0 cursor-pointer border border-[#EFE9DF]" />`;
+                  })()
+                : '';
+              return `
+                <div class="flex items-start gap-2.5 rounded-xl bg-[#FAF7F2] border border-[#EFE9DF] p-2">
+                  ${thumb}
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <span class="block text-[10px] font-semibold uppercase tracking-wide text-[#8A7F76]">Photo Caption</span>
+                    ${pc.from ? `<p class="text-xs text-[#9F1239] line-through break-words">${escapeHtml(pc.from)}</p>` : ''}
+                    ${pc.to ? `<p class="text-xs text-[#166534] break-words">${escapeHtml(pc.to)}</p>` : '<p class="text-xs text-[#8A7F76] italic">Caption removed</p>'}
+                  </div>
+                </div>
+              `;
+            }
+            return '';
+          }).join('');
+          return `
+            <div class="rounded-xl bg-white border border-[#EFE9DF] p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-[#8A7F76]">${fieldLabel}</span>
+                ${ch.summary ? `<span class="text-[11px] text-[#6E655E]">${escapeHtml(ch.summary)}</span>` : ''}
+              </div>
+              <div class="space-y-2.5">${cardsHtml}</div>
+            </div>
+          `;
+        }
+        if (ch.summary) {
+          return `
+            <div class="rounded-xl bg-white border border-[#EFE9DF] p-3 space-y-1">
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-[#8A7F76]">${fieldLabel}</span>
+              <p class="text-xs text-[#292421] break-words">${escapeHtml(ch.summary)}</p>
+            </div>
+          `;
+        }
+        const fromVal = (ch.from || '').trim();
+        const toVal = (ch.to || '').trim();
+        if (!fromVal && toVal) {
+          return `
+            <div class="rounded-xl bg-white border border-[#EFE9DF] p-3 space-y-1.5">
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-[#8A7F76]">${fieldLabel}</span>
+              <div class="rounded-lg bg-[#F0FDF4] border border-[#DCFCE7] px-3 py-2 space-y-0.5">
+                <span class="block text-[10px] font-semibold uppercase tracking-wide text-[#166534]/80">Added</span>
+                <p class="text-xs text-[#166534] break-words whitespace-pre-wrap leading-relaxed">${escapeHtml(toVal)}</p>
+              </div>
+            </div>
+          `;
+        }
+        if (fromVal && !toVal) {
+          return `
+            <div class="rounded-xl bg-white border border-[#EFE9DF] p-3 space-y-1.5">
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-[#8A7F76]">${fieldLabel}</span>
+              <div class="rounded-lg bg-[#FFF5F5] border border-[#FEE2E2] px-3 py-2 space-y-0.5">
+                <span class="block text-[10px] font-semibold uppercase tracking-wide text-[#9F1239]/80">Removed</span>
+                <p class="text-xs text-[#9F1239] line-through opacity-85 break-words whitespace-pre-wrap leading-relaxed">${escapeHtml(fromVal)}</p>
+              </div>
+            </div>
+          `;
+        }
+        return `
+          <div class="rounded-xl bg-white border border-[#EFE9DF] p-3 space-y-2">
+            <span class="block text-[10px] font-semibold uppercase tracking-wider text-[#8A7F76]">${fieldLabel}</span>
+            <div class="rounded-lg bg-[#FFF5F5] border border-[#FEE2E2] px-3 py-2 space-y-0.5">
+              <span class="block text-[10px] font-semibold uppercase tracking-wide text-[#9F1239]/80">Before</span>
+              <p class="text-xs text-[#9F1239] line-through opacity-85 break-words whitespace-pre-wrap leading-relaxed">${escapeHtml(fromVal)}</p>
+            </div>
+            <div class="rounded-lg bg-[#F0FDF4] border border-[#DCFCE7] px-3 py-2 space-y-0.5">
+              <span class="block text-[10px] font-semibold uppercase tracking-wide text-[#166534]/80">After</span>
+              <p class="text-xs text-[#166534] break-words whitespace-pre-wrap leading-relaxed">${escapeHtml(toVal)}</p>
+            </div>
+          </div>
+        `;
+      }
+
+      function getEditNotificationItems() {
+        const items = [];
+        state.entries.forEach(entry => {
+          const creator = getFriend(entry.authorId);
+          const createdDateLabel = formatEntryDate(entry.date);
+          const history = Array.isArray(entry.editHistory) && entry.editHistory.length
+            ? entry.editHistory
+            : (entry.lastEditedBy ? [{ editorId: entry.lastEditedBy, editedAt: entry.updatedAt }] : []);
+          history.forEach(h => {
+            if (!h || !h.editedAt) return;
+            const editor = getFriend(h.editorId);
+            items.push({
+              entryId: entry.id,
+              editorName: editor.name,
+              editorColor: editor.color,
+              creatorName: creator.name,
+              createdDateLabel,
+              editedAt: Number(h.editedAt) || 0
+            });
+          });
+        });
+        items.sort((a, b) => b.editedAt - a.editedAt);
+        return items.slice(0, 25);
+      }
+
+      function renderEditNotifications() {
+        const listEl = document.getElementById('editNotifList');
+        const badgeEl = document.getElementById('editNotifBadge');
+        if (!listEl || !badgeEl) return;
+        const lastSeen = Number(localStorage.getItem(LAST_SEEN_EDIT_KEY) || 0);
+        const items = getEditNotificationItems();
+        const unreadCount = items.filter(it => it.editedAt > lastSeen).length;
+        if (unreadCount > 0) {
+          badgeEl.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
+          badgeEl.classList.remove('hidden');
+        } else {
+          badgeEl.classList.add('hidden');
+        }
+        if (!items.length) {
+          listEl.innerHTML = '<div class="px-4 py-6 text-center text-xs text-[#8A7F76]">No memory edits yet.</div>';
+          return;
+        }
+        listEl.innerHTML = items.map(it => {
+          const isUnread = it.editedAt > lastSeen;
+          return `
+            <button type="button" data-open-notif-entry="${escapeHtml(it.entryId)}" class="w-full text-left px-4 py-3 hover:bg-[#FAF7F2] transition-colors flex items-start gap-2.5 ${isUnread ? 'bg-[#FFFBF7]' : ''}">
+              <span class="w-7 h-7 rounded-full text-white text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5" style="background:${escapeHtml(it.editorColor)}">${escapeHtml(getInitials(it.editorName))}</span>
+              <div class="min-w-0 flex-1">
+                <p class="text-xs text-[#292421] leading-snug break-words">
+                  <span class="font-semibold">${escapeHtml(it.editorName)}</span> edited this memory <span class="text-[#6E655E]">(created on ${escapeHtml(it.createdDateLabel)}, created by ${escapeHtml(it.creatorName)})</span>
+                </p>
+                <div class="flex items-center gap-1.5 mt-1">
+                  ${isUnread ? '<span class="w-1.5 h-1.5 rounded-full bg-[#C86D51]"></span>' : ''}
+                  <span class="text-[11px] text-[#8A7F76]">${escapeHtml(formatShortTime(it.editedAt))}</span>
+                </div>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function openEditHistoryModal(entryId) {
+        const entry = state.entries.find(e => e.id === entryId);
+        if (!entry) return;
+        editHistoryPhotoLookup = [];
+        document.getElementById('editHistorySubtitle').textContent =
+          (entry.title ? entry.title + ' · ' : '') + formatEntryDate(entry.date);
+
+        const creator = getFriend(entry.authorId);
+        const history = Array.isArray(entry.editHistory) && entry.editHistory.length
+          ? entry.editHistory
+          : (entry.lastEditedBy ? [{ editorId: entry.lastEditedBy, editedAt: entry.updatedAt }] : []);
+
+        let htmlRows = '';
+        if (history.length) {
+          htmlRows += history.slice().reverse().map((h, idx) => {
+            const ed = getFriend(h.editorId);
+            const changes = Array.isArray(h.changes) ? h.changes : [];
+            const fieldsSummary = changes.length
+              ? 'Updated ' + changes.map(c => normalizeChangeField(c.field)).join(', ')
+              : 'Edited memory';
+            const detailsHtml = changes.length
+              ? changes.map(renderEditChangeItem).join('')
+              : `<p class="text-xs text-[#8A7F76] italic px-1">Detailed changes weren't recorded for this earlier edit.</p>`;
+            return `
+              <div class="bg-[#FAF7F2] rounded-2xl border border-[#EFE9DF] overflow-hidden">
+                <button type="button" data-toggle-edit-diff="${idx}" aria-expanded="false" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 text-left hover:bg-[#F3ECE2]/60 transition">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-7 h-7 rounded-full text-white text-xs font-semibold flex items-center justify-center shrink-0" style="background:${escapeHtml(ed.color)}">${escapeHtml(getInitials(ed.name))}</span>
+                    <div class="min-w-0">
+                      <p class="text-xs font-semibold text-[#292421] truncate">${escapeHtml(ed.name)} ${idx === 0 ? '<span class="text-[10px] font-medium text-[#C86D51]">(Latest)</span>' : ''}</p>
+                      <p class="text-[11px] text-[#6E655E] truncate">${escapeHtml(fieldsSummary)}</p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="text-[11px] text-[#8A7F76]">${escapeHtml(formatShortTime(h.editedAt))}</span>
+                    <i data-lucide="chevron-down" data-edit-chevron="${idx}" class="w-3.5 h-3.5 text-[#8A7F76] transition-transform duration-200"></i>
+                  </div>
+                </button>
+                <div data-edit-diff-panel="${idx}" class="hidden px-3.5 pb-3 pt-2 space-y-2 border-t border-[#EFE9DF]/80">
+                  ${detailsHtml}
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+        htmlRows += `
+          <div class="flex items-center justify-between gap-2 border border-[#EFE9DF] rounded-2xl px-3.5 py-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-7 h-7 rounded-full text-white text-xs font-semibold flex items-center justify-center shrink-0" style="background:${escapeHtml(creator.color)}">${escapeHtml(getInitials(creator.name))}</span>
+              <div class="min-w-0">
+                <p class="text-xs font-semibold text-[#292421] truncate">${escapeHtml(creator.name)}</p>
+                <p class="text-[11px] text-[#6E655E]">Created memory</p>
+              </div>
+            </div>
+            <span class="text-[11px] text-[#8A7F76] shrink-0">${escapeHtml(formatShortTime(entry.createdAt))}</span>
+          </div>
+        `;
+        document.getElementById('editHistoryBody').innerHTML = htmlRows;
+        document.getElementById('editHistoryModal').classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+
       function openActivityModal(entryId) {
         const entry = state.entries.find(e => e.id === entryId);
         if (!entry) return;
@@ -2440,15 +2950,75 @@
           filterFriend = e.target.value;
           renderApp();
         });
-        document.getElementById('dateFilterInput').addEventListener('change', (e) => {
-          filterDate = e.target.value;
+        const calPopover = document.getElementById('calendarPopover');
+        document.getElementById('dateFilterBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (filterDate) {
+            const p = filterDate.split('-').map(Number);
+            if (p.length === 3 && p[0] >= 1900 && p[0] <= 2100) {
+              calViewYear = p[0];
+              calViewMonth = p[1] - 1;
+            }
+          }
+          renderCalendarHeatmap();
+          calPopover.classList.toggle('hidden');
+          if (window.lucide) window.lucide.createIcons();
+        });
+        document.addEventListener('click', (e) => {
+          if (!document.getElementById('calendarFilterWrapper').contains(e.target)) {
+            calPopover.classList.add('hidden');
+          }
+        });
+        document.getElementById('calPrevMonthBtn').addEventListener('click', () => {
+          calViewMonth -= 1;
+          if (calViewMonth < 0) {
+            calViewMonth = 11;
+            calViewYear = Math.max(1900, calViewYear - 1);
+          }
+          renderCalendarHeatmap();
+        });
+        document.getElementById('calNextMonthBtn').addEventListener('click', () => {
+          calViewMonth += 1;
+          if (calViewMonth > 11) {
+            calViewMonth = 0;
+            calViewYear = Math.min(2100, calViewYear + 1);
+          }
+          renderCalendarHeatmap();
+        });
+        document.getElementById('calMonthSelect').addEventListener('change', (e) => {
+          calViewMonth = Number(e.target.value);
+          renderCalendarHeatmap();
+        });
+        document.getElementById('calYearSelect').addEventListener('change', (e) => {
+          calViewYear = Number(e.target.value);
+          renderCalendarHeatmap();
+        });
+        document.getElementById('calDaysGrid').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-cal-date]');
+          if (!btn) return;
+          filterDate = btn.getAttribute('data-cal-date');
+          calPopover.classList.add('hidden');
+          renderApp();
+        });
+        document.getElementById('calTodayBtn').addEventListener('click', () => {
+          const now = new Date();
+          calViewYear = now.getFullYear();
+          calViewMonth = now.getMonth();
+          filterDate = todayISO();
+          calPopover.classList.add('hidden');
+          renderApp();
+        });
+        document.getElementById('calClearBtn').addEventListener('click', () => {
+          filterDate = '';
+          calPopover.classList.add('hidden');
           renderApp();
         });
         document.getElementById('clearDateFilterBtn').addEventListener('click', () => {
           filterDate = '';
-          document.getElementById('dateFilterInput').value = '';
+          calPopover.classList.add('hidden');
           renderApp();
         });
+        document.getElementById('entryBodyInput').addEventListener('input', updateBodyCharCount);
         document.getElementById('sortToggleBtn').addEventListener('click', () => {
           sortOrder = sortOrder === 'desc' ? 'asc' : 'desc';
           renderApp();
@@ -2466,7 +3036,6 @@
           filterFriend = 'all';
           filterDate = '';
           document.getElementById('searchInput').value = '';
-          document.getElementById('dateFilterInput').value = '';
           renderApp();
         });
 
@@ -2527,6 +3096,11 @@
           if (!ensureProfile()) return;
           const id = document.getElementById('entryIdInput').value;
           const date = document.getElementById('entryDateInput').value || todayISO();
+          const yearNum = Number((date.split('-')[0]) || 0);
+          if (!yearNum || yearNum < 1900 || yearNum > 2100) {
+            showToast('Please choose a date between 1900 and 2100.', 'error');
+            return;
+          }
           const title = document.getElementById('entryTitleInput').value.trim();
           const location = document.getElementById('entryLocationInput').value.trim();
           const body = document.getElementById('entryBodyInput').value.trim();
@@ -2539,13 +3113,86 @@
           if (id) {
             const existing = state.entries.find(item => item.id === id);
             if (existing) {
+              const clipText = (s, max = 600) => {
+                const t = (s || '').trim();
+                return t.length > max ? t.slice(0, max - 1) + '…' : t;
+              };
+              const changes = [];
+              if ((existing.title || '').trim() !== title) {
+                changes.push({ field: 'Title', from: clipText(existing.title, 200), to: clipText(title, 200) });
+              }
+              if ((existing.date || '') !== date) {
+                changes.push({
+                  field: 'Date',
+                  from: existing.date ? formatEntryDate(existing.date) : '',
+                  to: date ? formatEntryDate(date) : ''
+                });
+              }
+              if ((existing.location || '').trim() !== location) {
+                changes.push({ field: 'Location', from: clipText(existing.location, 200), to: clipText(location, 200) });
+              }
+              if ((existing.body || '').trim() !== body) {
+                changes.push({ field: 'Memory', from: clipText(existing.body, 600), to: clipText(body, 600) });
+              }
+              const oldPhotos = Array.isArray(existing.photos) ? existing.photos : [];
+              const oldMap = new Map(oldPhotos.map(p => [p.id, p]));
+              const newMap = new Map(draftPhotos.map(p => [p.id, p]));
+              let addedCount = 0, removedCount = 0, editedPhotoCount = 0, captionCount = 0;
+              const photoChanges = [];
+              draftPhotos.forEach(p => {
+                if (!oldMap.has(p.id)) {
+                  addedCount++;
+                  photoChanges.push({ type: 'added', photo: { dataUrl: p.dataUrl, caption: p.caption || '' } });
+                } else {
+                  const prev = oldMap.get(p.id);
+                  const imgChanged = prev.dataUrl !== p.dataUrl;
+                  const capChanged = (prev.caption || '').trim() !== (p.caption || '').trim();
+                  if (imgChanged) {
+                    editedPhotoCount++;
+                    photoChanges.push({
+                      type: 'edited',
+                      before: { dataUrl: prev.dataUrl, caption: prev.caption || '' },
+                      after: { dataUrl: p.dataUrl, caption: p.caption || '' }
+                    });
+                  }
+                  if (capChanged) {
+                    captionCount++;
+                    photoChanges.push({
+                      type: 'caption',
+                      photo: { dataUrl: p.dataUrl, caption: p.caption || '' },
+                      from: (prev.caption || '').trim(),
+                      to: (p.caption || '').trim()
+                    });
+                  }
+                }
+              });
+              oldPhotos.forEach(p => {
+                if (!newMap.has(p.id)) {
+                  removedCount++;
+                  photoChanges.push({ type: 'removed', photo: { dataUrl: p.dataUrl, caption: p.caption || '' } });
+                }
+              });
+              const photoParts = [];
+              if (addedCount) photoParts.push(`Added ${addedCount} ${addedCount === 1 ? 'photo' : 'photos'}`);
+              if (removedCount) photoParts.push(`Removed ${removedCount} ${removedCount === 1 ? 'photo' : 'photos'}`);
+              if (editedPhotoCount) photoParts.push(`Edited ${editedPhotoCount} ${editedPhotoCount === 1 ? 'photo' : 'photos'}`);
+              if (captionCount) photoParts.push(`Updated ${captionCount} ${captionCount === 1 ? 'caption' : 'captions'}`);
+              if (photoParts.length) {
+                changes.push({ field: 'Photos', summary: photoParts.join(' · '), photoChanges });
+              }
+
               existing.date = date;
               existing.title = title;
               existing.location = location;
               existing.body = body;
               existing.photos = draftPhotos.map(p => ({ ...p }));
-              existing.updatedAt = now;
-              existing.lastEditedBy = state.currentFriendId;
+              if (changes.length > 0) {
+                existing.updatedAt = now;
+                existing.lastEditedBy = state.currentFriendId;
+                if (!Array.isArray(existing.editHistory)) existing.editHistory = [];
+                existing.editHistory.push({ editorId: state.currentFriendId, editedAt: now, changes });
+                if (existing.editHistory.length > 15) existing.editHistory = existing.editHistory.slice(-15);
+              }
             }
             showToast('Memory updated!', 'success');
           } else {
@@ -2574,6 +3221,12 @@
         // Delegated Entry Actions (Timeline & Gallery)
         const mainEl = document.querySelector('main');
         mainEl.addEventListener('click', (e) => {
+          const histBtn = e.target.closest('[data-open-edit-history]');
+          if (histBtn) {
+            openEditHistoryModal(histBtn.getAttribute('data-open-edit-history'));
+            return;
+          }
+
           const editBtn = e.target.closest('[data-edit-entry]');
           if (editBtn) {
             openEntryModal(editBtn.getAttribute('data-edit-entry'));
@@ -2801,6 +3454,18 @@
             return;
           }
 
+          const dlEntryPhotoBtn = e.target.closest('[data-download-entry-photo]');
+          if (dlEntryPhotoBtn) {
+            e.stopPropagation();
+            const entry = state.entries.find(item => item.id === dlEntryPhotoBtn.getAttribute('data-download-entry-photo'));
+            const pIdx = Number(dlEntryPhotoBtn.getAttribute('data-photo-idx') || 0);
+            if (entry && Array.isArray(entry.photos) && entry.photos[pIdx]) {
+              const p = entry.photos[pIdx];
+              downloadDataUrl(p.dataUrl, (p.caption || entry.title || 'memory-photo') + '-' + (pIdx + 1));
+            }
+            return;
+          }
+
           const lightboxTrigger = e.target.closest('[data-open-lightbox]');
           if (lightboxTrigger) {
             openLightbox(
@@ -2914,12 +3579,82 @@
         });
 
         // Delete Confirm Modal
+        document.getElementById('closeEditHistoryBtn').addEventListener('click', () => {
+          document.getElementById('editHistoryModal').classList.add('hidden');
+        });
+        document.getElementById('editHistoryModal').addEventListener('click', (e) => {
+          if (e.target.id === 'editHistoryModal') {
+            document.getElementById('editHistoryModal').classList.add('hidden');
+            return;
+          }
+          const dlHistBtn = e.target.closest('[data-download-history-photo]');
+          if (dlHistBtn) {
+            e.stopPropagation();
+            const item = editHistoryPhotoLookup[Number(dlHistBtn.getAttribute('data-download-history-photo'))];
+            if (item) downloadDataUrl(item.dataUrl, item.caption || item.label || 'old-photo');
+            return;
+          }
+          const openHistPhoto = e.target.closest('[data-open-history-photo]');
+          if (openHistPhoto) {
+            const item = editHistoryPhotoLookup[Number(openHistPhoto.getAttribute('data-open-history-photo'))];
+            if (item) openStandaloneLightbox(item.dataUrl, item.caption, item.label);
+            return;
+          }
+          const toggleBtn = e.target.closest('[data-toggle-edit-diff]');
+          if (toggleBtn) {
+            const idx = toggleBtn.getAttribute('data-toggle-edit-diff');
+            const panel = document.querySelector(`[data-edit-diff-panel="${idx}"]`);
+            const chevron = document.querySelector(`[data-edit-chevron="${idx}"]`);
+            if (panel) {
+              const isHidden = panel.classList.toggle('hidden');
+              toggleBtn.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
+              if (chevron) chevron.classList.toggle('rotate-180', !isHidden);
+            }
+          }
+        });
+
+        // Edit Notifications Popover
+        document.getElementById('editNotifBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          document.getElementById('friendDropdown').classList.add('hidden');
+          document.getElementById('calendarPopover').classList.add('hidden');
+          const pop = document.getElementById('editNotifPopover');
+          const willOpen = pop.classList.contains('hidden');
+          pop.classList.toggle('hidden');
+          if (willOpen) renderEditNotifications();
+        });
+
+        document.getElementById('markAllEditsReadBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          localStorage.setItem(LAST_SEEN_EDIT_KEY, String(Date.now()));
+          renderEditNotifications();
+        });
+
+        document.getElementById('editNotifList').addEventListener('click', (e) => {
+          const notifItem = e.target.closest('[data-open-notif-entry]');
+          if (!notifItem) return;
+          const entryId = notifItem.getAttribute('data-open-notif-entry');
+          localStorage.setItem(LAST_SEEN_EDIT_KEY, String(Date.now()));
+          document.getElementById('editNotifPopover').classList.add('hidden');
+          renderEditNotifications();
+          openEditHistoryModal(entryId);
+        });
+
+        document.addEventListener('click', (e) => {
+          const wrapper = document.getElementById('editNotifWrapper');
+          if (wrapper && !wrapper.contains(e.target)) {
+            document.getElementById('editNotifPopover').classList.add('hidden');
+          }
+        });
+
         document.getElementById('closeActivityModalBtn').addEventListener('click', () => {
           document.getElementById('activityModal').classList.add('hidden');
         });
         document.getElementById('activityModal').addEventListener('click', (e) => {
           if (e.target.id === 'activityModal') {
             document.getElementById('activityModal').classList.add('hidden');
+            document.getElementById('editHistoryModal').classList.add('hidden');
+            document.getElementById('calendarPopover').classList.add('hidden');
             return;
           }
           const remLikeBtn = e.target.closest('[data-remove-entry-like]');
@@ -3093,6 +3828,13 @@
         });
 
         // Lightbox Controls
+        document.getElementById('lightboxDownloadBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const item = lightboxItems[lightboxIndex];
+          if (item && item.dataUrl) {
+            downloadDataUrl(item.dataUrl, item.caption || 'memory-photo');
+          }
+        });
         document.getElementById('closeLightboxBtn').addEventListener('click', closeLightbox);
         document.getElementById('lightboxModal').addEventListener('click', (e) => {
           if (e.target.id === 'lightboxModal') closeLightbox();
@@ -3109,9 +3851,15 @@
         // Keyboard shortcuts
         document.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
+            if (!document.getElementById('lightboxModal').classList.contains('hidden')) {
+              closeLightbox();
+              return;
+            }
             closePhotoEditor();
-            closeLightbox();
             closeEntryModal();
+            document.getElementById('editHistoryModal').classList.add('hidden');
+            document.getElementById('editNotifPopover').classList.add('hidden');
+            document.getElementById('calendarPopover').classList.add('hidden');
             document.getElementById('editProfileModal').classList.add('hidden');
             document.getElementById('deleteAccountModal').classList.add('hidden');
             document.getElementById('activityModal').classList.add('hidden');
