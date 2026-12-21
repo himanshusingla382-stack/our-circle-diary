@@ -1,4 +1,4 @@
-const CACHE_NAME = 'our-circle-diary-v29';
+const CACHE_NAME = 'our-circle-diary-v31';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -32,14 +32,38 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
+// Fires even when the app is completely closed!
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (e) {
+    payload = { notification: { title: 'Our Circle', body: event.data ? event.data.text() : 'New diary activity!' } };
+  }
+  const notif = payload.notification || payload.data || {};
+  const title = notif.title || 'Our Circle';
+  const body = notif.body || 'New update in your shared diary';
+  const url = (payload.data && payload.data.url) || './';
+
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: './icon-192.png',
+      badge: './icon-192.png',
+      data: { url }
+    })
+  );
+});
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || './';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
         if ('focus' in client) return client.focus();
       }
-      if (self.clients.openWindow) return self.clients.openWindow('./');
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
     })
   );
 });

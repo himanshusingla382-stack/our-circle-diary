@@ -12,6 +12,8 @@
   <title>Our Circle — Shared Friends Diary</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-messaging-compat.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
@@ -900,6 +902,113 @@
   <script>
     (function () {
       const STORAGE_KEY = 'our_circle_shared_diary_v2';
+      const DEVICE_ID_KEY = 'our_circle_device_id';
+
+      // ============================================================
+      // CLOSED-APP PUSH NOTIFICATIONS (Firebase FCM + Cloudflare Worker)
+      // Fill in your Firebase Web App config, VAPID Key, and Worker URL
+      // (see PUSH_SETUP_GUIDE.md). Leave blank to use in-app alerts only.
+      // ============================================================
+      const FCM_PUSH_CONFIG = {
+        apiKey: 'AIzaSyDjGs5IJvcQBJjq88VHHvIcp6mg6E-yWp4',
+        projectId: 'our-circle-app',
+        messagingSenderId: '939929742952',
+        appId: '1:939929742952:web:50cb7838bab2681b9a95dd',
+        vapidKey: 'BKLdrZjBvnPaJx-54whMbBs7W72BRY0RfjjJWbgng-nroHJgr9TdcuEj-c_KxBKs7JuXY7AQhXKMqJlk5pziUEQ',
+        workerUrl: 'https://our-circle-push.himanshusingla752.workers.dev'
+      };
+
+      function isFcmConfigured() {
+        return Boolean(
+          FCM_PUSH_CONFIG.apiKey &&
+          FCM_PUSH_CONFIG.projectId &&
+          FCM_PUSH_CONFIG.messagingSenderId &&
+          FCM_PUSH_CONFIG.appId &&
+          FCM_PUSH_CONFIG.vapidKey &&
+          FCM_PUSH_CONFIG.workerUrl
+        );
+      }
+
+      function getDeviceId() {
+        let id = localStorage.getItem(DEVICE_ID_KEY);
+        if (!id) {
+          id = 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+          localStorage.setItem(DEVICE_ID_KEY, id);
+        }
+        return id;
+      }
+
+      let fcmMessagingInstance = null;
+      let fcmRegisterInFlight = false;
+
+      async function registerFcmToken() {
+        if (fcmRegisterInFlight || !isFcmConfigured()) return;
+        if (!state || !state.currentFriendId) return;
+        if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+        if (!('serviceWorker' in navigator) || !window.firebase) return;
+        fcmRegisterInFlight = true;
+        try {
+          if (!fcmMessagingInstance) {
+            if (!firebase.apps.length) {
+              firebase.initializeApp({
+                apiKey: FCM_PUSH_CONFIG.apiKey,
+                projectId: FCM_PUSH_CONFIG.projectId,
+                messagingSenderId: FCM_PUSH_CONFIG.messagingSenderId,
+                appId: FCM_PUSH_CONFIG.appId
+              });
+            }
+            fcmMessagingInstance = firebase.messaging();
+          }
+          const swReg = await navigator.serviceWorker.ready;
+          const token = await fcmMessagingInstance.getToken({
+            vapidKey: FCM_PUSH_CONFIG.vapidKey,
+            serviceWorkerRegistration: swReg
+          });
+          if (token) {
+            if (!state.pushTokens || typeof state.pushTokens !== 'object') state.pushTokens = {};
+            if (!state.pushTokens[state.currentFriendId] || typeof state.pushTokens[state.currentFriendId] !== 'object') {
+              state.pushTokens[state.currentFriendId] = {};
+            }
+            const devId = getDeviceId();
+            const existing = state.pushTokens[state.currentFriendId][devId];
+            if (!existing || existing.token !== token) {
+              state.pushTokens[state.currentFriendId][devId] = { token, updatedAt: Date.now() };
+              saveState(true);
+            }
+          }
+        } catch (err) {
+          // Non-blocking: falls back to in-app notifications
+        } finally {
+          fcmRegisterInFlight = false;
+        }
+      }
+
+      function sendPushToFriends(targetFriendIds, title, body) {
+        if (!isFcmConfigured() || !state.pushTokens || typeof state.pushTokens !== 'object') return;
+        const myId = state.currentFriendId;
+        const uniqueFriends = Array.from(new Set((targetFriendIds || []).filter(fid => fid && fid !== myId)));
+        if (!uniqueFriends.length) return;
+        const tokens = [];
+        uniqueFriends.forEach(fid => {
+          const devMap = state.pushTokens[fid];
+          if (devMap && typeof devMap === 'object') {
+            Object.values(devMap).forEach(rec => {
+              if (rec && rec.token && !tokens.includes(rec.token)) tokens.push(rec.token);
+            });
+          }
+        });
+        if (!tokens.length) return;
+        fetch(FCM_PUSH_CONFIG.workerUrl.replace(/\/+$/, ''), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tokens,
+            title,
+            body,
+            url: window.location.origin + window.location.pathname
+          })
+        }).catch(() => {});
+      }
       const AVATAR_COLORS = ['#C86D51', '#3B7A57', '#4A6FA5', '#9B5DE5', '#D97706', '#0D9488', '#DB2777'];
 
       const DEFAULT_STATE = {
@@ -2763,8 +2872,9 @@
         if (autoNotifPrompted || !isDeviceNotifPrefOn()) return;
         if (typeof Notification === 'undefined' || Notification.permission !== 'default') return;
         autoNotifPrompted = true;
-        Notification.requestPermission().then(() => {
+        Notification.requestPermission().then((perm) => {
           updateDeviceNotifButtonUI();
+          if (perm === 'granted') registerFcmToken();
         }).catch(() => {});
       }
 
@@ -3350,6 +3460,21 @@
             changed = true;
           }
         }
+        if (remote.pushTokens && typeof remote.pushTokens === 'object') {
+          if (!state.pushTokens || typeof state.pushTokens !== 'object') state.pushTokens = {};
+          Object.entries(remote.pushTokens).forEach(([fid, devMap]) => {
+            if (!devMap || typeof devMap !== 'object' || state.deletedFriendIds[fid]) return;
+            if (!state.pushTokens[fid] || typeof state.pushTokens[fid] !== 'object') state.pushTokens[fid] = {};
+            Object.entries(devMap).forEach(([devId, rec]) => {
+              if (!rec || !rec.token) return;
+              const localRec = state.pushTokens[fid][devId];
+              if (!localRec || (rec.updatedAt || 0) > (localRec.updatedAt || 0)) {
+                state.pushTokens[fid][devId] = rec;
+                changed = true;
+              }
+            });
+          });
+        }
         if (scrubDeletedLikesFromEntries()) {
           changed = true;
         }
@@ -3383,6 +3508,7 @@
             diaryTitle: state.diaryTitle,
             friends: state.friends,
             entries: state.entries,
+            pushTokens: state.pushTokens || {},
             deletedIds: state.deletedIds || {},
             deletedFriendIds: state.deletedFriendIds || {},
             updatedAt: Date.now()
@@ -4115,6 +4241,13 @@
                 if (existing.editHistory.length > 15) existing.editHistory = existing.editHistory.slice(-15);
               }
             }
+            if (existing && existing.authorId && existing.authorId !== state.currentFriendId) {
+              sendPushToFriends(
+                [existing.authorId],
+                `${getFriend(state.currentFriendId).name} edited your memory`,
+                existing.title || `Memory on ${formatEntryDate(existing.date)}`
+              );
+            }
             showToast('Memory updated!', 'success');
           } else {
             state.entries.unshift({
@@ -4131,6 +4264,11 @@
               likes: [],
               comments: []
             });
+            sendPushToFriends(
+              state.friends.map(f => f.id),
+              `${getFriend(state.currentFriendId).name} posted a new memory`,
+              title || `Memory on ${formatEntryDate(date)}`
+            );
             showToast('New memory added!', 'success');
           }
 
@@ -4183,6 +4321,13 @@
               setEntryReaction(entry, state.currentFriendId, emoji);
               entry.updatedAt = Date.now();
               openReactionPickerEntryId = null;
+              if (entry.reactions && entry.reactions[state.currentFriendId] && entry.authorId !== state.currentFriendId) {
+                sendPushToFriends(
+                  [entry.authorId],
+                  `${getFriend(state.currentFriendId).name} reacted ${emoji}`,
+                  entry.title ? `On "${entry.title}"` : `On your memory (${formatEntryDate(entry.date)})`
+                );
+              }
               saveState(true);
               renderApp();
             }
@@ -4485,6 +4630,11 @@
               replyingTo = null;
               expandedComments[eid] = true;
               expandedReplies[cid] = true;
+              sendPushToFriends(
+                [comment.authorId, entry.authorId],
+                `${getFriend(state.currentFriendId).name} replied`,
+                text.slice(0, 90)
+              );
               saveState(true);
               renderApp();
             }
@@ -4513,6 +4663,13 @@
           });
           entry.updatedAt = Date.now();
           expandedComments[eid] = true;
+          if (entry.authorId !== state.currentFriendId) {
+            sendPushToFriends(
+              [entry.authorId],
+              `${getFriend(state.currentFriendId).name} commented on your memory`,
+              text.slice(0, 90)
+            );
+          }
           saveState(true);
           renderApp();
         });
@@ -4585,6 +4742,7 @@
           if (perm === 'granted') {
             localStorage.setItem(DEVICE_NOTIFS_KEY, '1');
             updateDeviceNotifButtonUI();
+            registerFcmToken();
             showToast('Device notifications enabled!', 'success');
           } else {
             showToast('Notification permission was blocked in browser settings.', 'error');
@@ -4900,6 +5058,9 @@
       renderApp();
       if (state.syncConfig.enabled) {
         startSyncPolling();
+      }
+      if (isDeviceNotifsEnabled()) {
+        registerFcmToken();
       }
       if (!hasActiveProfile()) {
         openOnboardingModal();
