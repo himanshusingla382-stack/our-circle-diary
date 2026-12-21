@@ -908,6 +908,27 @@
     <span>New</span>
   </button>
 
+  <!-- Full Emoji Reaction Picker Modal (Instagram/WhatsApp style) -->
+  <div id="fullEmojiPickerModal" class="hidden fixed inset-0 z-[70] bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl border border-[#E9E2D7] shadow-2xl w-full sm:max-w-md max-h-[78vh] flex flex-col overflow-hidden animate-fade-up">
+      <div class="px-4 pt-3.5 pb-2.5 border-b border-[#EFE9DF] flex items-center justify-between gap-2">
+        <h3 class="font-serif-title text-base font-semibold text-[#292421]">Pick a reaction</h3>
+        <button id="closeFullEmojiPickerBtn" type="button" class="p-1.5 rounded-full text-[#6E655E] hover:bg-[#FAF7F2] hover:text-[#292421]" aria-label="Close emoji picker">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="px-4 pt-2.5 pb-2 space-y-2 border-b border-[#EFE9DF]">
+        <input id="emojiSearchInput" type="text" placeholder="Search or type any emoji..." class="w-full px-3.5 py-2 bg-[#FAF7F2] border border-[#E9E2D7] rounded-full text-sm focus:outline-none focus:border-[#C86D51]" />
+        <div id="customTypedEmojiBar" class="hidden flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#FAF4F1] border border-[#E6C5B9]">
+          <span class="text-xs text-[#6E655E]">Use from your keyboard:</span>
+          <button id="useCustomTypedEmojiBtn" type="button" class="px-3 py-1 rounded-full bg-[#C86D51] text-white text-sm font-medium active:scale-95 transition-transform"></button>
+        </div>
+        <div id="emojiCategoryTabs" class="flex items-center gap-1 overflow-x-auto pb-0.5"></div>
+      </div>
+      <div id="fullEmojiGrid" class="p-3 overflow-y-auto grid grid-cols-7 sm:grid-cols-8 gap-1 flex-1 min-h-[220px] content-start"></div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toastContainer" class="fixed bottom-20 sm:bottom-5 right-4 sm:right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -1125,17 +1146,245 @@
         return state.friends.find(f => f.id === id) || { id: 'unknown', name: 'Friend', color: '#8A7F76' };
       }
 
-      const REACTION_EMOJIS = ['❤️', '😂', '🔥', '😭', '🎉', '😍', '😮', '👏', '🥹', '💯', '🙏', '💀'];
+      const DEFAULT_QUICK_EMOJIS = ['❤️', '😂', '🔥', '😭', '😮', '🎉'];
+      const RECENT_EMOJIS_KEY = 'our_circle_recent_emojis_v1';
       let openReactionPickerKey = null;
+      let fullEmojiTarget = null; // { type: 'entry'|'comment'|'reply', entryId, commentId?, replyId? }
+      let activeEmojiCategory = 'smileys';
 
-      function renderReactionTrayHtml(dataAttrs, myEmoji) {
+      const EMOJI_CATEGORIES = [
+        { id: 'recent', icon: '🕒', label: 'Recent', items: [] },
+        { id: 'smileys', icon: '😀', label: 'Smileys', items: [
+          ['😀','grin smile happy'],['😃','smile happy joy'],['😄','laugh smile happy'],['😁','grin teeth happy'],['😆','laugh haha xd'],
+          ['😅','sweat laugh relief'],['🤣','rofl laugh floor'],['😂','joy laugh cry tears'],['🙂','smile slight'],['😉','wink flirt'],
+          ['😊','blush smile warm'],['😇','angel innocent halo'],['🥰','love hearts adore'],['😍','heart eyes love'],['🤩','star eyes amazed'],
+          ['😘','kiss love'],['😗','kiss'],['😚','kiss blush'],['😋','yum delicious tongue'],['😛','tongue silly'],
+          ['😜','wink tongue crazy'],['🤪','zany goofy wild'],['😝','tongue laugh'],['🤑','money rich'],['🤗','hug warm'],
+          ['🤭','oops giggle'],['🤫','shush quiet secret'],['🤔','think hmm wonder'],['🤐','zipper mouth secret'],['🤨','skeptical eyebrow'],
+          ['😐','neutral meh'],['😑','expressionless blank'],['😶','speechless silent'],['😏','smirk sly'],['😒','unamused annoyed'],
+          ['🙄','eyeroll whatever'],['😬','grimace awkward'],['😮‍💨','sigh exhale relief'],['😌','relieved peaceful'],['😔','sad pensive'],
+          ['😪','sleepy tired'],['🤤','drool hungry'],['😴','sleep zzz'],['😷','mask sick'],['🤒','sick fever'],
+          ['🤕','hurt bandage'],['🤢','nauseated gross'],['🤮','vomit puke'],['🤧','sneeze'],['🥵','hot sweating'],
+          ['🥶','cold freezing'],['🥴','woozy dizzy'],['😵','dizzy shocked'],['🤯','mindblown explode'],['🤠','cowboy yeehaw'],
+          ['🥳','party celebrate birthday'],['🥸','disguise'],['😎','cool sunglasses'],['🤓','nerd glasses'],['🧐','monocle inspect'],
+          ['😕','confused'],['😟','worried'],['🙁','frown sad'],['😮','wow surprised open'],['😯','hushed surprised'],
+          ['😲','astonished shocked'],['😳','flushed embarrassed'],['🥺','pleading puppy eyes'],['🥹','holding tears touched'],['😦','frown shock'],
+          ['😨','fear scared'],['😰','anxious sweat'],['😥','sad relief'],['😢','cry tear sad'],['😭','sob cry loud'],
+          ['😱','scream terrified'],['😖','confounded'],['😣','persevere'],['😞','disappointed'],['😓','downcast sweat'],
+          ['😩','weary tired'],['😫','tired exhausted'],['🥱','yawn bored'],['😤','triumph huff angry'],['😡','angry mad red'],
+          ['😠','angry mad'],['🤬','cursing swear mad'],['😈','devil smirk'],['👿','devil angry'],['💀','skull dead lmao'],
+          ['☠️','skull bones'],['💩','poop funny'],['🤡','clown funny'],['👻','ghost boo'],['👽','alien'],
+          ['🤖','robot'],['😺','cat smile'],['😹','cat laugh'],['😻','cat love'],['🙈','monkey see no evil'],
+          ['🙉','monkey hear no evil'],['🙊','monkey speak no evil']
+        ]},
+        { id: 'gestures', icon: '👋', label: 'Gestures', items: [
+          ['👋','wave hello bye'],['🤚','raised hand'],['🖐️','hand five'],['✋','stop high five'],['👌','ok nice perfect'],
+          ['🤌','pinched italian chef'],['🤏','tiny pinch'],['✌️','peace victory'],['🤞','fingers crossed luck'],['🫰','finger heart'],
+          ['🤟','love you rock'],['🤘','rock on metal'],['🤙','call me shaka'],['👈','point left'],['👉','point right'],
+          ['👆','point up'],['👇','point down'],['👍','thumbs up yes good like'],['👎','thumbs down no bad'],['✊','fist power'],
+          ['👊','fist bump punch'],['👏','clap applause bravo'],['🙌','hooray praise hands'],['🫶','heart hands love'],['👐','open hands'],
+          ['🤲','palms up'],['🤝','handshake deal'],['🙏','pray please thanks namaste'],['💪','muscle strong flex'],['🫂','hug people'],
+          ['💃','dance woman party'],['🕺','dance man party'],['👀','eyes look watching'],['🧠','brain smart']
+        ]},
+        { id: 'hearts', icon: '❤️', label: 'Hearts', items: [
+          ['❤️','red heart love'],['🩷','pink heart love'],['🧡','orange heart'],['💛','yellow heart'],['💚','green heart'],
+          ['💙','blue heart'],['🩵','light blue heart'],['💜','purple heart'],['🖤','black heart'],['🤍','white heart'],
+          ['🤎','brown heart'],['💔','broken heart sad'],['❤️‍🔥','heart fire passion'],['❤️‍🩹','mending heart heal'],['💕','two hearts love'],
+          ['💞','revolving hearts'],['💓','beating heart'],['💗','growing heart'],['💖','sparkling heart'],['💘','cupid arrow heart'],
+          ['💝','ribbon gift heart'],['💟','heart decoration'],['💋','kiss mark lips'],['💯','100 perfect hundred'],['💢','anger'],
+          ['💥','boom collision'],['💫','dizzy star'],['💦','sweat drops'],['💨','dash fast'],['💬','speech bubble']
+        ]},
+        { id: 'nature', icon: '🌸', label: 'Nature', items: [
+          ['🔥','fire lit hot flame'],['✨','sparkles magic shine'],['⭐','star'],['🌟','glowing star'],['⚡','lightning zap'],
+          ['☀️','sun sunny bright'],['🌤️','partly sunny'],['🌈','rainbow colorful'],['☁️','cloud'],['🌧️','rain'],
+          ['❄️','snow cold'],['🌊','wave ocean beach'],['🌸','cherry blossom flower'],['🌺','hibiscus flower'],['🌻','sunflower'],
+          ['🌹','rose flower love'],['🌷','tulip'],['🍀','clover luck'],['🌿','herb leaf'],['🌵','cactus'],
+          ['🐶','dog puppy'],['🐱','cat kitty'],['🐻','bear'],['🐼','panda'],['🐨','koala'],
+          ['🦁','lion'],['🐯','tiger'],['🦊','fox'],['🐰','rabbit bunny'],['🦋','butterfly'],
+          ['🐝','bee'],['🐢','turtle'],['🐬','dolphin'],['🦄','unicorn'],['🌙','moon night']
+        ]},
+        { id: 'food', icon: '🍕', label: 'Food', items: [
+          ['🍕','pizza'],['🍔','burger'],['🍟','fries'],['🌮','taco'],['🌯','burrito'],
+          ['🍜','ramen noodles'],['🍣','sushi'],['🍛','curry'],['🥟','dumpling momo'],['🍗','chicken'],
+          ['🍰','cake slice'],['🎂','birthday cake'],['🧁','cupcake'],['🍩','donut'],['🍪','cookie'],
+          ['🍫','chocolate'],['🍦','ice cream'],['🍓','strawberry'],['🍉','watermelon'],['🥭','mango'],
+          ['☕','coffee chai tea'],['🧋','boba bubble tea'],['🧃','juice'],['🍺','beer'],['🍻','cheers beers'],
+          ['🥂','champagne cheers toast'],['🍷','wine'],['🍹','cocktail'],['🍿','popcorn']
+        ]},
+        { id: 'fun', icon: '🎉', label: 'Fun', items: [
+          ['🎉','party popper celebrate'],['🎊','confetti'],['🎈','balloon'],['🎁','gift present'],['🏆','trophy win'],
+          ['🥇','gold medal first'],['⚽','soccer football'],['🏏','cricket'],['🏀','basketball'],['🎮','gaming controller'],
+          ['🎵','music note'],['🎶','music notes'],['🎸','guitar'],['🎤','mic sing karaoke'],['🎬','movie film'],
+          ['📸','camera photo'],['✈️','airplane travel trip'],['🚗','car roadtrip'],['🏍️','motorcycle bike'],['🏔️','mountain'],
+          ['🏖️','beach vacation'],['🏕️','camping'],['🎢','rollercoaster'],['🎡','ferris wheel']
+        ]},
+        { id: 'objects', icon: '💎', label: 'Objects', items: [
+          ['👑','crown king queen'],['💎','diamond gem'],['💍','ring'],['💡','idea lightbulb'],['📱','phone'],
+          ['💻','laptop'],['📚','books study'],['📝','note write'],['💌','love letter'],['🔑','key'],
+          ['🔒','lock'],['⏰','alarm clock'],['🧭','compass'],['🚩','red flag'],['✅','check yes done'],
+          ['❌','cross no'],['❓','question'],['❗','exclamation'],['♾️','infinity forever'],['🫶','heart hands']
+        ]}
+      ];
+
+      function getRecentEmojis() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(RECENT_EMOJIS_KEY) || '[]');
+          if (Array.isArray(parsed) && parsed.length) return parsed.slice(0, 24);
+        } catch (e) {}
+        return [...DEFAULT_QUICK_EMOJIS];
+      }
+
+      function recordRecentEmoji(emoji) {
+        if (!emoji) return;
+        const list = getRecentEmojis().filter(e => e !== emoji);
+        list.unshift(emoji);
+        try {
+          localStorage.setItem(RECENT_EMOJIS_KEY, JSON.stringify(list.slice(0, 24)));
+        } catch (e) {}
+      }
+
+      function getQuickReactionEmojis() {
+        const merged = [];
+        getRecentEmojis().concat(DEFAULT_QUICK_EMOJIS).forEach(em => {
+          if (!merged.includes(em)) merged.push(em);
+        });
+        return merged.slice(0, 6);
+      }
+
+      function renderReactionTrayHtml(targetType, entryId, commentId, replyId, myEmoji) {
+        const quick = getQuickReactionEmojis();
+        const pickAttr = targetType === 'entry'
+          ? `data-pick-reaction="${escapeHtml(entryId)}"`
+          : (targetType === 'comment'
+              ? `data-pick-comment-reaction="${escapeHtml(commentId)}" data-entry-id="${escapeHtml(entryId)}"`
+              : `data-pick-reply-reaction="${escapeHtml(replyId)}" data-comment-id="${escapeHtml(commentId)}" data-entry-id="${escapeHtml(entryId)}"`);
+        const moreAttr = `data-open-full-emoji-picker="${targetType}" data-entry-id="${escapeHtml(entryId)}"${commentId ? ` data-comment-id="${escapeHtml(commentId)}"` : ''}${replyId ? ` data-reply-id="${escapeHtml(replyId)}"` : ''}`;
         return `
-          <div class="absolute left-0 bottom-full mb-2 z-30 bg-white border border-[#E9E2D7] rounded-2xl shadow-xl p-1.5 grid grid-cols-6 gap-1 w-max max-w-[calc(100vw-2.5rem)] animate-fade-up">
-            ${REACTION_EMOJIS.map(em => `
-              <button type="button" ${dataAttrs} data-emoji="${em}" class="w-8 h-8 rounded-full flex items-center justify-center text-base hover:scale-125 active:scale-95 transition-transform ${myEmoji === em ? 'bg-[#FAF7F2] ring-2 ring-inset ring-[#C86D51]' : 'hover:bg-[#FAF7F2]'}">${em}</button>
+          <div class="absolute left-0 bottom-full mb-2 z-30 bg-white border border-[#E9E2D7] rounded-full shadow-xl px-1.5 py-1 flex items-center gap-0.5 w-max max-w-[calc(100vw-2rem)]">
+            ${quick.map(em => `
+              <button type="button" ${pickAttr} data-emoji="${em}" class="w-8 h-8 rounded-full flex items-center justify-center text-base hover:scale-125 active:scale-95 transition-transform ${myEmoji === em ? 'bg-[#FAF7F2] ring-2 ring-inset ring-[#C86D51]' : 'hover:bg-[#FAF7F2]'}">${em}</button>
             `).join('')}
+            <button type="button" ${moreAttr} title="All emojis" aria-label="More reactions" class="w-8 h-8 rounded-full flex items-center justify-center bg-[#FAF7F2] hover:bg-[#EFE9DF] text-[#574F49] text-base font-semibold active:scale-95 transition-transform">+</button>
           </div>
         `;
+      }
+
+      function renderFullEmojiPicker() {
+        const tabsEl = document.getElementById('emojiCategoryTabs');
+        const gridEl = document.getElementById('fullEmojiGrid');
+        const rawInput = (document.getElementById('emojiSearchInput').value || '').trim();
+        const query = rawInput.toLowerCase();
+
+        const customBar = document.getElementById('customTypedEmojiBar');
+        const customBtn = document.getElementById('useCustomTypedEmojiBtn');
+        const emojiMatch = rawInput.match(/(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)/u);
+        if (emojiMatch && emojiMatch[1]) {
+          customBtn.textContent = emojiMatch[1];
+          customBtn.setAttribute('data-full-emoji-pick', emojiMatch[1]);
+          customBar.classList.remove('hidden');
+        } else {
+          customBar.classList.add('hidden');
+        }
+
+        tabsEl.innerHTML = EMOJI_CATEGORIES.map(cat => `
+          <button type="button" data-emoji-cat="${cat.id}" class="shrink-0 px-2.5 py-1 rounded-full text-xs font-medium inline-flex items-center gap-1 transition-colors ${
+            !query && activeEmojiCategory === cat.id
+              ? 'bg-[#C86D51] text-white'
+              : 'bg-[#FAF7F2] text-[#6E655E] hover:text-[#292421]'
+          }">
+            <span>${cat.icon}</span>
+            <span class="hidden sm:inline">${cat.label}</span>
+          </button>
+        `).join('');
+
+        let list = [];
+        if (query) {
+          const seen = new Set();
+          EMOJI_CATEGORIES.forEach(cat => {
+            cat.items.forEach(([em, kw]) => {
+              if (!seen.has(em) && (kw.includes(query) || em.includes(rawInput))) {
+                seen.add(em);
+                list.push(em);
+              }
+            });
+          });
+        } else if (activeEmojiCategory === 'recent') {
+          list = getRecentEmojis();
+        } else {
+          const cat = EMOJI_CATEGORIES.find(c => c.id === activeEmojiCategory) || EMOJI_CATEGORIES[1];
+          list = cat.items.map(it => it[0]);
+        }
+
+        if (!list.length) {
+          gridEl.innerHTML = `<div class="col-span-full text-center py-8 text-xs text-[#8A7F76]">No matches — type or paste any emoji from your phone's keyboard above!</div>`;
+        } else {
+          gridEl.innerHTML = list.map(em => `
+            <button type="button" data-full-emoji-pick="${em}" class="h-10 rounded-xl flex items-center justify-center text-2xl hover:bg-[#FAF7F2] active:scale-90 transition-transform">${em}</button>
+          `).join('');
+        }
+      }
+
+      function openFullEmojiPicker(target) {
+        fullEmojiTarget = target;
+        openReactionPickerKey = null;
+        if (target && target.entryId) updateEntryCardFooter(target.entryId);
+        const modal = document.getElementById('fullEmojiPickerModal');
+        document.getElementById('emojiSearchInput').value = '';
+        activeEmojiCategory = 'smileys';
+        renderFullEmojiPicker();
+        modal.classList.remove('hidden');
+        if (window.lucide) window.lucide.createIcons({ nodes: [modal] });
+      }
+
+      function closeFullEmojiPicker() {
+        document.getElementById('fullEmojiPickerModal').classList.add('hidden');
+        fullEmojiTarget = null;
+      }
+
+      function applyReactionToTarget(target, emoji) {
+        if (!target || !emoji || !ensureProfile()) return;
+        const entry = state.entries.find(x => x.id === target.entryId);
+        if (!entry) return;
+        recordRecentEmoji(emoji);
+        if (target.type === 'entry') {
+          setEntryReaction(entry, state.currentFriendId, emoji);
+          entry.updatedAt = Date.now();
+          if (entry.reactions && entry.reactions[state.currentFriendId] && entry.authorId !== state.currentFriendId) {
+            sendPushToFriends(
+              [entry.authorId],
+              `${emoji} ${getFriend(state.currentFriendId).name} reacted`,
+              entry.title ? `to "${entry.title}"` : `to your ${formatEntryDate(entry.date)} memory`
+            );
+          }
+        } else if (target.type === 'comment') {
+          const comment = Array.isArray(entry.comments) ? entry.comments.find(c => c.id === target.commentId) : null;
+          if (!comment) return;
+          setEntryReaction(comment, state.currentFriendId, emoji);
+          entry.updatedAt = Date.now();
+          if (comment.reactions && comment.reactions[state.currentFriendId] && comment.authorId !== state.currentFriendId) {
+            sendPushToFriends(
+              [comment.authorId],
+              `${emoji} ${getFriend(state.currentFriendId).name} reacted to your comment`,
+              `"${(comment.text || '').slice(0, 75)}"`
+            );
+          }
+        } else if (target.type === 'reply') {
+          const comment = Array.isArray(entry.comments) ? entry.comments.find(c => c.id === target.commentId) : null;
+          const reply = comment && Array.isArray(comment.replies) ? comment.replies.find(r => r.id === target.replyId) : null;
+          if (!reply) return;
+          setEntryReaction(reply, state.currentFriendId, emoji);
+          entry.updatedAt = Date.now();
+          if (reply.reactions && reply.reactions[state.currentFriendId] && reply.authorId !== state.currentFriendId) {
+            sendPushToFriends(
+              [reply.authorId],
+              `${emoji} ${getFriend(state.currentFriendId).name} reacted to your reply`,
+              `"${(reply.text || '').slice(0, 75)}"`
+            );
+          }
+        }
+        openReactionPickerKey = null;
+        saveState(true);
+        updateEntryCardFooter(entry.id);
       }
 
       function getValidLikes(likesArr) {
@@ -1676,7 +1925,7 @@
                                         : `<i data-lucide="heart" class="w-3 h-3"></i>`)}
                                   <span>${cReactions.length}</span>
                                 </button>
-                                ${cPickerOpen ? renderReactionTrayHtml(`data-pick-comment-reaction="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}"`, cMyEmoji) : ''}
+                                ${cPickerOpen ? renderReactionTrayHtml('comment', entry.id, c.id, '', cMyEmoji) : ''}
                               </div>
                               <button type="button" data-toggle-replies="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}" data-mention-name="${escapeHtml(cAuthor.name)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border transition-colors ${repliesVisible ? 'bg-[#FAF4F1] text-[#C86D51] border-[#E6C5B9]' : 'bg-white text-[#6E655E] border-[#E9E2D7] hover:text-[#292421]'}">
                                 <i data-lucide="message-circle" class="w-3 h-3"></i>
@@ -1754,7 +2003,7 @@
                                                 : `<i data-lucide="heart" class="w-3 h-3"></i>`)}
                                           <span>${rReactions.length}</span>
                                         </button>
-                                        ${rPickerOpen ? renderReactionTrayHtml(`data-pick-reply-reaction="${escapeHtml(r.id)}" data-comment-id="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}"`, rMyEmoji) : ''}
+                                        ${rPickerOpen ? renderReactionTrayHtml('reply', entry.id, c.id, r.id, rMyEmoji) : ''}
                                       </div>
                                       <button type="button" data-start-reply="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}" data-reply-to-id="${escapeHtml(r.id)}" data-mention-name="${escapeHtml(rAuthor.name)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border bg-white text-[#6E655E] border-[#E9E2D7] hover:text-[#292421] transition-colors">
                                         <i data-lucide="message-circle" class="w-3 h-3"></i>
@@ -1820,7 +2069,7 @@
         ` : '';
 
         return `
-          <article class="diary-card rounded-3xl p-5 sm:p-6 animate-fade-up" id="entry_${escapeHtml(entry.id)}">
+          <article class="diary-card rounded-3xl p-5 sm:p-6" id="entry_${escapeHtml(entry.id)}">
             <!-- Card Top Metadata -->
             <div class="flex items-start justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
@@ -1863,6 +2112,7 @@
             <!-- Photos -->
             ${photoGridHtml}
 
+            <div data-card-footer="${escapeHtml(entry.id)}">
             <!-- Actions Bar -->
             <div class="mt-4 pt-3 border-t border-[#F2ECE3] space-y-2">
               <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -1878,7 +2128,7 @@
                             : `<i data-lucide="heart" class="w-3.5 h-3.5"></i>`)}
                       <span>${reactions.length}</span>
                     </button>
-                    ${pickerOpen ? renderReactionTrayHtml(`data-pick-reaction="${escapeHtml(entry.id)}"`, myEmoji) : ''}
+                    ${pickerOpen ? renderReactionTrayHtml('entry', entry.id, '', '', myEmoji) : ''}
                   </div>
 
                   <button type="button" data-toggle-comments="${escapeHtml(entry.id)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[#FAF7F2] text-[#6E655E] hover:text-[#292421] transition-colors">
@@ -1906,8 +2156,25 @@
             </div>
 
             ${commentsHtml}
+            </div>
           </article>
         `;
+      }
+
+      function updateEntryCardFooter(entryId) {
+        const entry = state.entries.find(e => e.id === entryId);
+        const footerEl = document.querySelector(`[data-card-footer="${entryId}"]`);
+        if (!entry || !footerEl) {
+          renderApp();
+          return;
+        }
+        const tpl = document.createElement('template');
+        tpl.innerHTML = renderEntryCard(entry).trim();
+        const freshFooter = tpl.content.querySelector(`[data-card-footer="${entryId}"]`);
+        if (freshFooter) {
+          footerEl.innerHTML = freshFooter.innerHTML;
+          if (window.lucide) window.lucide.createIcons({ nodes: [footerEl] });
+        }
       }
 
       function renderGallery(entries) {
@@ -3745,29 +4012,55 @@
         return changed;
       }
 
+      let lastKnownRemoteUpdatedAt = 0;
+      let pendingCloudPush = false;
+
+      function buildFirebaseUpdatedAtEndpoint(dbUrl, roomCode) {
+        const ep = buildFirebaseEndpoint(dbUrl, roomCode);
+        return ep ? ep.replace(/\.json$/, '/updatedAt.json') : null;
+      }
+
       async function pushToCloud() {
         const endpoint = buildFirebaseEndpoint(state.syncConfig.dbUrl, state.syncConfig.roomCode);
         if (!endpoint) return;
+        if (isPushing) {
+          pendingCloudPush = true;
+          return;
+        }
         isPushing = true;
+        pendingCloudPush = false;
         syncStatus = 'syncing';
         renderHeader();
+        let mergedRemote = false;
         try {
-          // Pull latest first so concurrent edits/deletes from other friends are preserved
-          try {
-            const getRes = await fetch(endpoint);
-            if (getRes.ok) {
-              const latestRemote = await getRes.json();
-              if (latestRemote) {
-                const merged = mergeRemoteData(latestRemote);
-                if (merged) {
-                  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          // Fast 13-byte check: only download & pre-merge full DB if another device pushed newer data
+          const tsEndpoint = buildFirebaseUpdatedAtEndpoint(state.syncConfig.dbUrl, state.syncConfig.roomCode);
+          let needPreMerge = !lastKnownRemoteUpdatedAt;
+          if (tsEndpoint && lastKnownRemoteUpdatedAt) {
+            try {
+              const tsRes = await fetch(tsEndpoint);
+              if (tsRes.ok) {
+                const remoteTs = Number(await tsRes.json()) || 0;
+                needPreMerge = remoteTs > lastKnownRemoteUpdatedAt;
+              }
+            } catch (e) {}
+          }
+          if (needPreMerge) {
+            try {
+              const getRes = await fetch(endpoint);
+              if (getRes.ok) {
+                const latestRemote = await getRes.json();
+                if (latestRemote) {
+                  mergedRemote = mergeRemoteData(latestRemote);
+                  if (mergedRemote) {
+                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+                  }
                 }
               }
-            }
-          } catch (e) {
-            // Proceed with push even if pre-merge fetch fails
+            } catch (e) {}
           }
 
+          const pushTs = Date.now();
           const payload = {
             diaryTitle: state.diaryTitle,
             friends: state.friends,
@@ -3775,7 +4068,7 @@
             pushTokens: state.pushTokens || {},
             deletedIds: state.deletedIds || {},
             deletedFriendIds: state.deletedFriendIds || {},
-            updatedAt: Date.now()
+            updatedAt: pushTs
           };
           const res = await fetch(endpoint, {
             method: 'PUT',
@@ -3783,6 +4076,7 @@
             body: JSON.stringify(payload)
           });
           if (!res.ok) throw new Error('HTTP ' + res.status);
+          lastKnownRemoteUpdatedAt = pushTs;
           syncStatus = 'synced';
           hideSyncError();
         } catch (err) {
@@ -3791,7 +4085,12 @@
         } finally {
           isPushing = false;
         }
-        renderApp();
+        if (mergedRemote) renderApp();
+        else renderHeader();
+        if (pendingCloudPush) {
+          pendingCloudPush = false;
+          pushToCloud();
+        }
       }
 
       async function pullFromCloud(silent = true) {
@@ -3803,12 +4102,46 @@
           renderHeader();
         }
         try {
+          // Ultra-fast 13-byte check on background polls: skip downloading photos when nothing changed
+          if (silent && lastKnownRemoteUpdatedAt) {
+            const tsEndpoint = buildFirebaseUpdatedAtEndpoint(state.syncConfig.dbUrl, state.syncConfig.roomCode);
+            if (tsEndpoint) {
+              const tsRes = await fetch(tsEndpoint);
+              if (tsRes.ok) {
+                const remoteTs = Number(await tsRes.json()) || 0;
+                if (remoteTs && remoteTs === lastKnownRemoteUpdatedAt) {
+                  if (syncStatus !== 'synced') {
+                    syncStatus = 'synced';
+                    renderHeader();
+                  }
+                  return;
+                }
+              }
+            }
+          }
+
           const res = await fetch(endpoint);
           if (!res.ok) throw new Error('HTTP ' + res.status);
           const remote = await res.json();
           if (isPushing) return;
           if (remote) {
-            const prevEntriesSnapshot = JSON.parse(JSON.stringify(state.entries || []));
+            lastKnownRemoteUpdatedAt = Number(remote.updatedAt) || Date.now();
+            const prevEntriesSnapshot = (state.entries || []).map(e => ({
+              id: e.id,
+              authorId: e.authorId,
+              title: e.title,
+              date: e.date,
+              updatedAt: e.updatedAt,
+              lastEditedBy: e.lastEditedBy,
+              reactions: e.reactions ? JSON.parse(JSON.stringify(e.reactions)) : undefined,
+              likes: Array.isArray(e.likes) ? [...e.likes] : [],
+              comments: Array.isArray(e.comments) ? e.comments.map(c => ({
+                id: c.id,
+                authorId: c.authorId,
+                text: c.text,
+                replies: Array.isArray(c.replies) ? c.replies.map(r => ({ id: r.id, authorId: r.authorId, text: r.text })) : []
+              })) : []
+            }));
             const changed = mergeRemoteData(remote);
             if (changed) {
               notifyIncomingChanges(prevEntriesSnapshot, state.entries);
@@ -3832,8 +4165,9 @@
       function startSyncPolling() {
         stopSyncPolling();
         if (!state.syncConfig.enabled) return;
+        lastKnownRemoteUpdatedAt = 0;
         pullFromCloud(false);
-        syncPollTimer = setInterval(() => pullFromCloud(true), 8000);
+        syncPollTimer = setInterval(() => pullFromCloud(true), 3000);
       }
 
       function stopSyncPolling() {
@@ -4575,26 +4909,26 @@
             return;
           }
 
+          const openMoreEmojiBtn = e.target.closest('[data-open-full-emoji-picker]');
+          if (openMoreEmojiBtn) {
+            e.stopPropagation();
+            if (!ensureProfile()) return;
+            openFullEmojiPicker({
+              type: openMoreEmojiBtn.getAttribute('data-open-full-emoji-picker'),
+              entryId: openMoreEmojiBtn.getAttribute('data-entry-id'),
+              commentId: openMoreEmojiBtn.getAttribute('data-comment-id') || '',
+              replyId: openMoreEmojiBtn.getAttribute('data-reply-id') || ''
+            });
+            return;
+          }
+
           const pickReactBtn = e.target.closest('[data-pick-reaction]');
           if (pickReactBtn) {
             e.stopPropagation();
-            if (!ensureProfile()) return;
-            const entry = state.entries.find(x => x.id === pickReactBtn.getAttribute('data-pick-reaction'));
-            const emoji = pickReactBtn.getAttribute('data-emoji');
-            if (entry) {
-              setEntryReaction(entry, state.currentFriendId, emoji);
-              entry.updatedAt = Date.now();
-              openReactionPickerKey = null;
-              if (entry.reactions && entry.reactions[state.currentFriendId] && entry.authorId !== state.currentFriendId) {
-                sendPushToFriends(
-                  [entry.authorId],
-                  `${emoji} ${getFriend(state.currentFriendId).name} reacted`,
-                  entry.title ? `to "${entry.title}"` : `to your ${formatEntryDate(entry.date)} memory`
-                );
-              }
-              saveState(true);
-              renderApp();
-            }
+            applyReactionToTarget(
+              { type: 'entry', entryId: pickReactBtn.getAttribute('data-pick-reaction') },
+              pickReactBtn.getAttribute('data-emoji')
+            );
             return;
           }
 
@@ -4602,9 +4936,15 @@
           if (toggleReactPickerBtn) {
             e.stopPropagation();
             if (!ensureProfile()) return;
-            const key = 'entry:' + toggleReactPickerBtn.getAttribute('data-toggle-reaction-picker');
-            openReactionPickerKey = openReactionPickerKey === key ? null : key;
-            renderApp();
+            const eid = toggleReactPickerBtn.getAttribute('data-toggle-reaction-picker');
+            const prevKey = openReactionPickerKey;
+            const key = 'entry:' + eid;
+            openReactionPickerKey = prevKey === key ? null : key;
+            if (prevKey && prevKey !== key) {
+              const prevEid = prevKey.split(':')[1];
+              if (prevEid && prevEid !== eid) updateEntryCardFooter(prevEid);
+            }
+            updateEntryCardFooter(eid);
             return;
           }
 
@@ -4614,35 +4954,28 @@
             if (!ensureProfile()) return;
             const cid = toggleCommentReactBtn.getAttribute('data-toggle-comment-reaction-picker');
             const eid = toggleCommentReactBtn.getAttribute('data-entry-id');
+            const prevKey = openReactionPickerKey;
             const key = 'comment:' + eid + ':' + cid;
-            openReactionPickerKey = openReactionPickerKey === key ? null : key;
-            renderApp();
+            openReactionPickerKey = prevKey === key ? null : key;
+            if (prevKey && prevKey !== key) {
+              const prevEid = prevKey.split(':')[1];
+              if (prevEid && prevEid !== eid) updateEntryCardFooter(prevEid);
+            }
+            updateEntryCardFooter(eid);
             return;
           }
 
           const pickCommentReactBtn = e.target.closest('[data-pick-comment-reaction]');
           if (pickCommentReactBtn) {
             e.stopPropagation();
-            if (!ensureProfile()) return;
-            const cid = pickCommentReactBtn.getAttribute('data-pick-comment-reaction');
-            const eid = pickCommentReactBtn.getAttribute('data-entry-id');
-            const emoji = pickCommentReactBtn.getAttribute('data-emoji');
-            const entry = state.entries.find(x => x.id === eid);
-            const comment = entry && Array.isArray(entry.comments) ? entry.comments.find(c => c.id === cid) : null;
-            if (comment) {
-              setEntryReaction(comment, state.currentFriendId, emoji);
-              entry.updatedAt = Date.now();
-              openReactionPickerKey = null;
-              if (comment.reactions && comment.reactions[state.currentFriendId] && comment.authorId !== state.currentFriendId) {
-                sendPushToFriends(
-                  [comment.authorId],
-                  `${emoji} ${getFriend(state.currentFriendId).name} reacted to your comment`,
-                  `"${(comment.text || '').slice(0, 75)}"`
-                );
-              }
-              saveState(true);
-              renderApp();
-            }
+            applyReactionToTarget(
+              {
+                type: 'comment',
+                entryId: pickCommentReactBtn.getAttribute('data-entry-id'),
+                commentId: pickCommentReactBtn.getAttribute('data-pick-comment-reaction')
+              },
+              pickCommentReactBtn.getAttribute('data-emoji')
+            );
             return;
           }
 
@@ -4653,37 +4986,29 @@
             const rid = toggleReplyReactBtn.getAttribute('data-toggle-reply-reaction-picker');
             const cid = toggleReplyReactBtn.getAttribute('data-comment-id');
             const eid = toggleReplyReactBtn.getAttribute('data-entry-id');
+            const prevKey = openReactionPickerKey;
             const key = 'reply:' + eid + ':' + cid + ':' + rid;
-            openReactionPickerKey = openReactionPickerKey === key ? null : key;
-            renderApp();
+            openReactionPickerKey = prevKey === key ? null : key;
+            if (prevKey && prevKey !== key) {
+              const prevEid = prevKey.split(':')[1];
+              if (prevEid && prevEid !== eid) updateEntryCardFooter(prevEid);
+            }
+            updateEntryCardFooter(eid);
             return;
           }
 
           const pickReplyReactBtn = e.target.closest('[data-pick-reply-reaction]');
           if (pickReplyReactBtn) {
             e.stopPropagation();
-            if (!ensureProfile()) return;
-            const rid = pickReplyReactBtn.getAttribute('data-pick-reply-reaction');
-            const cid = pickReplyReactBtn.getAttribute('data-comment-id');
-            const eid = pickReplyReactBtn.getAttribute('data-entry-id');
-            const emoji = pickReplyReactBtn.getAttribute('data-emoji');
-            const entry = state.entries.find(x => x.id === eid);
-            const comment = entry && Array.isArray(entry.comments) ? entry.comments.find(c => c.id === cid) : null;
-            const reply = comment && Array.isArray(comment.replies) ? comment.replies.find(r => r.id === rid) : null;
-            if (reply) {
-              setEntryReaction(reply, state.currentFriendId, emoji);
-              entry.updatedAt = Date.now();
-              openReactionPickerKey = null;
-              if (reply.reactions && reply.reactions[state.currentFriendId] && reply.authorId !== state.currentFriendId) {
-                sendPushToFriends(
-                  [reply.authorId],
-                  `${emoji} ${getFriend(state.currentFriendId).name} reacted to your reply`,
-                  `"${(reply.text || '').slice(0, 75)}"`
-                );
-              }
-              saveState(true);
-              renderApp();
-            }
+            applyReactionToTarget(
+              {
+                type: 'reply',
+                entryId: pickReplyReactBtn.getAttribute('data-entry-id'),
+                commentId: pickReplyReactBtn.getAttribute('data-comment-id'),
+                replyId: pickReplyReactBtn.getAttribute('data-pick-reply-reaction')
+              },
+              pickReplyReactBtn.getAttribute('data-emoji')
+            );
             return;
           }
 
@@ -4691,7 +5016,7 @@
           if (toggleCommentsBtn) {
             const eid = toggleCommentsBtn.getAttribute('data-toggle-comments');
             expandedComments[eid] = !expandedComments[eid];
-            renderApp();
+            updateEntryCardFooter(eid);
             return;
           }
 
@@ -4756,7 +5081,7 @@
               replyingTo = null;
             }
             editingTarget = null;
-            renderApp();
+            updateEntryCardFooter(eid);
             return;
           }
 
@@ -4770,7 +5095,7 @@
             expandedReplies[cid] = true;
             replyingTo = { entryId: eid, commentId: cid, replyToReplyId, mentionName };
             editingTarget = null;
-            renderApp();
+            updateEntryCardFooter(eid);
             return;
           }
 
@@ -4979,7 +5304,7 @@
                 `"${text.slice(0, 85)}"`
               );
               saveState(true);
-              renderApp();
+              updateEntryCardFooter(eid);
             }
             return;
           }
@@ -5014,10 +5339,34 @@
             );
           }
           saveState(true);
-          renderApp();
+          updateEntryCardFooter(eid);
         });
 
         // Delete Confirm Modal
+        // Full Emoji Reaction Picker Modal events
+        document.getElementById('closeFullEmojiPickerBtn').addEventListener('click', closeFullEmojiPicker);
+        document.getElementById('fullEmojiPickerModal').addEventListener('click', (e) => {
+          if (e.target.id === 'fullEmojiPickerModal') {
+            closeFullEmojiPicker();
+            return;
+          }
+          const catBtn = e.target.closest('[data-emoji-cat]');
+          if (catBtn) {
+            activeEmojiCategory = catBtn.getAttribute('data-emoji-cat');
+            document.getElementById('emojiSearchInput').value = '';
+            renderFullEmojiPicker();
+            return;
+          }
+          const pickBtn = e.target.closest('[data-full-emoji-pick]');
+          if (pickBtn) {
+            const em = pickBtn.getAttribute('data-full-emoji-pick');
+            const target = fullEmojiTarget;
+            closeFullEmojiPicker();
+            if (target && em) applyReactionToTarget(target, em);
+          }
+        });
+        document.getElementById('emojiSearchInput').addEventListener('input', renderFullEmojiPicker);
+
         document.getElementById('closeEditHistoryBtn').addEventListener('click', () => {
           document.getElementById('editHistoryModal').classList.add('hidden');
         });
@@ -5153,8 +5502,9 @@
 
         document.addEventListener('click', (e) => {
           if (openReactionPickerKey && !e.target.closest('[data-reaction-wrap]')) {
+            const prevEid = openReactionPickerKey.split(':')[1];
             openReactionPickerKey = null;
-            renderApp();
+            if (prevEid) updateEntryCardFooter(prevEid);
           }
         });
 
