@@ -1056,6 +1056,7 @@
         currentFriendId: null,
         friends: [],
         entries: [],
+        notifSeenAt: {},
         deletedIds: {},
         deletedFriendIds: {},
         syncConfig: {
@@ -3431,6 +3432,40 @@
         } catch (err) {}
       }
 
+      function clearDeviceNotifications() {
+        try {
+          if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.ready.then(reg => {
+              if (reg && reg.getNotifications) {
+                return reg.getNotifications().then(list => {
+                  list.forEach(n => { try { n.close(); } catch (e) {} });
+                });
+              }
+            }).catch(() => {});
+          }
+        } catch (err) {}
+      }
+
+      function getNotifLastSeen() {
+        const localTs = Number(localStorage.getItem(LAST_SEEN_EDIT_KEY) || 0);
+        const cloudTs = (state.notifSeenAt && state.currentFriendId)
+          ? Number(state.notifSeenAt[state.currentFriendId] || 0)
+          : 0;
+        return Math.max(localTs, cloudTs);
+      }
+
+      function markNotificationsRead(syncToCloud = true) {
+        const now = Date.now();
+        localStorage.setItem(LAST_SEEN_EDIT_KEY, String(now));
+        if (state.currentFriendId) {
+          if (!state.notifSeenAt || typeof state.notifSeenAt !== 'object') state.notifSeenAt = {};
+          state.notifSeenAt[state.currentFriendId] = Math.max(Number(state.notifSeenAt[state.currentFriendId] || 0), now);
+        }
+        clearDeviceNotifications();
+        renderEditNotifications();
+        if (syncToCloud) saveState(true);
+      }
+
       function notifyIncomingChanges(prevEntries, nextEntries) {
         const myId = state.currentFriendId;
         if (!myId || !Array.isArray(prevEntries) || !Array.isArray(nextEntries)) return;
@@ -3568,7 +3603,7 @@
         const listEl = document.getElementById('editNotifList');
         const badgeEl = document.getElementById('editNotifBadge');
         if (!listEl || !badgeEl) return;
-        const lastSeen = Number(localStorage.getItem(LAST_SEEN_EDIT_KEY) || 0);
+        const lastSeen = getNotifLastSeen();
         const items = getEditNotificationItems();
         const unreadCount = items.filter(it => it.ts > lastSeen).length;
         if (unreadCount > 0) {
@@ -4013,6 +4048,20 @@
             });
           });
         }
+        if (remote.notifSeenAt && typeof remote.notifSeenAt === 'object') {
+          if (!state.notifSeenAt || typeof state.notifSeenAt !== 'object') state.notifSeenAt = {};
+          Object.entries(remote.notifSeenAt).forEach(([fid, ts]) => {
+            const rTs = Number(ts) || 0;
+            if (rTs > Number(state.notifSeenAt[fid] || 0)) {
+              state.notifSeenAt[fid] = rTs;
+              if (fid === state.currentFriendId) {
+                const localTs = Number(localStorage.getItem(LAST_SEEN_EDIT_KEY) || 0);
+                if (rTs > localTs) localStorage.setItem(LAST_SEEN_EDIT_KEY, String(rTs));
+              }
+              changed = true;
+            }
+          });
+        }
         if (scrubDeletedLikesFromEntries()) {
           changed = true;
         }
@@ -4073,6 +4122,7 @@
             friends: state.friends,
             entries: state.entries,
             pushTokens: state.pushTokens || {},
+            notifSeenAt: state.notifSeenAt || {},
             deletedIds: state.deletedIds || {},
             deletedFriendIds: state.deletedFriendIds || {},
             updatedAt: pushTs
@@ -5421,8 +5471,7 @@
 
         document.getElementById('markAllEditsReadBtn').addEventListener('click', (e) => {
           e.stopPropagation();
-          localStorage.setItem(LAST_SEEN_EDIT_KEY, String(Date.now()));
-          renderEditNotifications();
+          markNotificationsRead(true);
         });
 
         document.getElementById('toggleDeviceNotifBtn').addEventListener('click', async (e) => {
@@ -5453,9 +5502,8 @@
           if (!notifItem) return;
           const entryId = notifItem.getAttribute('data-open-notif-entry');
           const kind = notifItem.getAttribute('data-notif-kind');
-          localStorage.setItem(LAST_SEEN_EDIT_KEY, String(Date.now()));
           document.getElementById('editNotifPopover').classList.add('hidden');
-          renderEditNotifications();
+          markNotificationsRead(true);
           if (kind === 'edit') {
             openEditHistoryModal(entryId);
           } else if (kind === 'reaction') {
@@ -5756,6 +5804,14 @@
       applyTheme(localStorage.getItem(THEME_STORAGE_KEY) || 'light');
       bindEvents();
       renderApp();
+      clearDeviceNotifications();
+      window.addEventListener('focus', clearDeviceNotifications);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          clearDeviceNotifications();
+          if (state.syncConfig.enabled) pullFromCloud(true);
+        }
+      });
       if (state.syncConfig.enabled) {
         startSyncPolling();
       }
