@@ -69,6 +69,56 @@
     .animate-fade-up {
       animation: fadeSlideUp 0.25s ease-out forwards;
     }
+
+    /* Warm Dark Mode */
+    html.dark {
+      --bg-paper: #161311;
+      --bg-card: #211D1A;
+      --border-warm: #362F2A;
+      --accent: #D97C60;
+      --accent-hover: #C86D51;
+      --ink: #F3EDE6;
+      --ink-muted: #A99E94;
+      color-scheme: dark;
+    }
+    html.dark body { background-color: #161311 !important; color: #F3EDE6 !important; }
+    html.dark header { background-color: rgba(22, 19, 17, 0.92) !important; border-color: #362F2A !important; }
+    html.dark .diary-card,
+    html.dark .bg-white { background-color: #211D1A !important; }
+    html.dark .bg-\[\#FAF7F2\],
+    html.dark .bg-\[\#FFFBF7\],
+    html.dark .bg-\[\#F3EDE4\],
+    html.dark .bg-\[\#F3ECE2\],
+    html.dark .bg-\[\#EFE9DF\] { background-color: #2B2521 !important; }
+    html.dark .hover\:bg-\[\#FAF7F2\]:hover,
+    html.dark .hover\:bg-\[\#F3ECE2\]\/60:hover,
+    html.dark .hover\:bg-\[\#F1EAE0\]:hover { background-color: #352E29 !important; }
+    html.dark .border-\[\#E9E2D7\],
+    html.dark .border-\[\#EFE9DF\],
+    html.dark .border-\[\#F0EAE1\],
+    html.dark .border-\[\#F2ECE3\],
+    html.dark .border-\[\#E5DDD1\],
+    html.dark .divide-\[\#F4EFE6\] > :not([hidden]) ~ :not([hidden]) { border-color: #362F2A !important; }
+    html.dark .text-\[\#292421\],
+    html.dark .text-\[\#3F3833\],
+    html.dark .text-\[\#574F49\] { color: #F3EDE6 !important; }
+    html.dark .text-\[\#6E655E\],
+    html.dark .text-\[\#8A7F76\] { color: #A99E94 !important; }
+    html.dark input, html.dark textarea, html.dark select {
+      background-color: #2B2521 !important;
+      color: #F3EDE6 !important;
+      border-color: #3E3630 !important;
+    }
+    html.dark .photo-tile { background-color: #2B2521 !important; }
+    html.dark .bg-\[\#FFF5F5\] { background-color: rgba(159, 18, 57, 0.22) !important; border-color: rgba(244, 63, 94, 0.35) !important; }
+    html.dark .text-\[\#9F1239\] { color: #FDA4AF !important; }
+    html.dark .bg-\[\#F0FDF4\] { background-color: rgba(22, 101, 52, 0.24) !important; border-color: rgba(34, 197, 94, 0.35) !important; }
+    html.dark .text-\[\#166534\] { color: #86EFAC !important; }
+    html.dark .bg-rose-50 { background-color: rgba(225, 29, 72, 0.2) !important; border-color: rgba(244, 63, 94, 0.4) !important; }
+    html.dark .bg-\[\#F7DDD3\] { background-color: #5C3326 !important; color: #FDE5DC !important; }
+    html.dark .bg-\[\#E5A38C\] { background-color: #8A4732 !important; color: #FFF5F0 !important; }
+    html.dark .bg-\[\#C86D51\] { background-color: #C86D51 !important; color: #FFFFFF !important; }
+    html.dark .ring-\[\#292421\] { --tw-ring-color: #F3EDE6 !important; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -109,10 +159,10 @@
 
         <!-- Active Friend Switcher -->
         <div class="relative" id="friendMenuWrapper">
-          <button id="friendMenuBtn" type="button" class="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-1.5 rounded-full bg-white border border-[#E9E2D7] hover:border-[#D5C9B8] transition-colors text-sm font-medium shadow-xs">
-            <span id="activeFriendAvatar" class="w-6 h-6 rounded-full bg-[#C86D51] text-white text-xs font-semibold flex items-center justify-center shrink-0">?</span>
+          <button id="friendMenuBtn" type="button" class="flex items-center gap-1.5 sm:gap-2 p-1 sm:px-2.5 sm:py-1.5 rounded-full bg-white border border-[#E9E2D7] hover:border-[#D5C9B8] transition-colors text-sm font-medium shadow-xs" aria-label="Account menu">
+            <span id="activeFriendAvatar" class="w-7 h-7 sm:w-6 sm:h-6 rounded-full bg-[#C86D51] text-white text-xs font-semibold flex items-center justify-center shrink-0">?</span>
             <span id="activeFriendName" class="hidden sm:inline max-w-[90px] truncate">Set Profile</span>
-            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-[#6E655E] shrink-0"></i>
+            <i data-lucide="chevron-down" class="hidden sm:block w-3.5 h-3.5 text-[#6E655E] shrink-0"></i>
           </button>
           <!-- My Profile Dropdown -->
           <div id="friendDropdown" class="hidden fixed inset-x-3 top-[64px] sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-64 bg-white rounded-2xl border border-[#E9E2D7] shadow-xl py-2 z-50">
@@ -125,6 +175,19 @@
               <div id="friendsReadOnlyList" class="max-h-40 overflow-y-auto space-y-1.5"></div>
             </div>
             <div class="py-1 px-2 space-y-0.5">
+              <button id="toggleDarkModeBtn" type="button" class="w-full flex items-center justify-between gap-2 px-2.5 py-2 text-sm font-medium text-[#292421] hover:bg-[#FAF7F2] rounded-xl transition-colors">
+                <span class="flex items-center gap-2">
+                  <i data-lucide="moon" id="darkModeIcon" class="w-4 h-4 text-[#6E655E]"></i>
+                  <span>Dark Mode</span>
+                </span>
+                <span id="darkModeSwitch" class="w-9 h-5 rounded-full bg-[#E5DDD1] relative transition-colors inline-flex items-center px-0.5">
+                  <span id="darkModeKnob" class="w-4 h-4 rounded-full bg-white shadow-xs transition-transform"></span>
+                </span>
+              </button>
+              <button id="openYearbookBtn" type="button" class="w-full flex items-center gap-2 px-2.5 py-2 text-sm font-medium text-[#292421] hover:bg-[#FAF7F2] rounded-xl transition-colors">
+                <i data-lucide="book-open" class="w-4 h-4 text-[#C86D51]"></i>
+                Yearbook &amp; Backup
+              </button>
               <button id="openEditProfileBtn" type="button" class="w-full flex items-center gap-2 px-2.5 py-2 text-sm font-medium text-[#292421] hover:bg-[#FAF7F2] rounded-xl transition-colors">
                 <i data-lucide="user-pen" class="w-4 h-4 text-[#6E655E]"></i>
                 Edit My Profile
@@ -145,8 +208,11 @@
           </button>
           <div id="editNotifPopover" class="hidden fixed inset-x-3 top-[64px] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 bg-white rounded-2xl border border-[#E9E2D7] shadow-2xl overflow-hidden z-50 animate-fade-up">
             <div class="px-4 py-3 border-b border-[#EFE9DF] flex items-center justify-between gap-2">
-              <p class="text-xs font-semibold uppercase tracking-wider text-[#6E655E]">Edit Notifications</p>
-              <button id="markAllEditsReadBtn" type="button" class="text-[11px] font-medium text-[#C86D51] hover:underline">Mark all read</button>
+              <p class="text-xs font-semibold uppercase tracking-wider text-[#6E655E]">Notifications</p>
+              <div class="flex items-center gap-2.5">
+                <button id="toggleDeviceNotifBtn" type="button" class="px-2 py-0.5 rounded-full text-[10px] font-semibold border border-[#E9E2D7] bg-[#FAF7F2] text-[#574F49] hover:border-[#C86D51] transition-colors">Alerts: Off</button>
+                <button id="markAllEditsReadBtn" type="button" class="text-[11px] font-medium text-[#C86D51] hover:underline">Mark read</button>
+              </div>
             </div>
             <div id="editNotifList" class="max-h-72 overflow-y-auto divide-y divide-[#F4EFE6]"></div>
           </div>
@@ -158,18 +224,17 @@
           <span class="hidden md:inline">Share &amp; Sync</span>
         </button>
 
-        <!-- New Entry Button -->
-        <button id="openNewEntryBtn" type="button" class="inline-flex items-center gap-1 sm:gap-1.5 px-3 sm:px-3.5 py-2 rounded-full bg-[#C86D51] hover:bg-[#B15B41] text-white text-xs sm:text-sm font-medium shadow-sm transition-colors whitespace-nowrap">
+        <!-- New Entry Button (Desktop/Tablet header; mobile uses bottom-right FAB) -->
+        <button id="openNewEntryBtn" type="button" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#C86D51] hover:bg-[#B15B41] text-white text-sm font-medium shadow-sm transition-colors whitespace-nowrap">
           <i data-lucide="plus" class="w-4 h-4"></i>
-          <span class="sm:hidden">New</span>
-          <span class="hidden sm:inline">New Entry</span>
+          <span>New Entry</span>
         </button>
       </div>
     </div>
   </header>
 
   <!-- Main Content -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 pt-5 pb-24 sm:py-8">
 
     <!-- Filter & View Bar -->
     <section class="mb-6 space-y-3">
@@ -185,9 +250,23 @@
 
         <!-- Filters & View Switcher -->
         <div class="flex items-center gap-2 flex-wrap">
-          <select id="friendFilterSelect" aria-label="Filter by friend" class="px-3 py-2 bg-white border border-[#E9E2D7] rounded-full text-xs sm:text-sm text-[#292421] focus:outline-none focus:border-[#C86D51]">
-            <option value="all">All friends</option>
-          </select>
+          <div class="relative" id="friendFilterWrapper">
+            <input type="hidden" id="friendFilterSelect" value="all" />
+            <button id="friendFilterBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-[#E9E2D7] hover:border-[#C86D51] rounded-full text-xs sm:text-sm text-[#292421] transition-colors">
+              <span id="friendFilterLabel" class="truncate max-w-[120px]">All friends</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-[#8A7F76] shrink-0"></i>
+            </button>
+            <div id="friendFilterPopover" class="hidden fixed inset-x-3 top-[124px] sm:absolute sm:inset-x-auto sm:left-0 sm:top-full sm:mt-2 sm:w-64 bg-white rounded-2xl border border-[#E9E2D7] shadow-2xl p-2 z-50 animate-fade-up">
+              <div id="friendFilterList" class="max-h-64 overflow-y-auto space-y-1.5 p-0.5"></div>
+              <div class="mt-2 pt-2 border-t border-[#F0EAE1] flex items-center justify-center gap-2 text-[10px] text-[#6E655E]">
+                <span>Posts:</span>
+                <span class="inline-flex items-center gap-0.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#FAF7F2] border border-[#E9E2D7]"></span>0</span>
+                <span class="inline-flex items-center gap-0.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#F7DDD3]"></span>1</span>
+                <span class="inline-flex items-center gap-0.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#E5A38C]"></span>2</span>
+                <span class="inline-flex items-center gap-0.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#C86D51]"></span>3+</span>
+              </div>
+            </div>
+          </div>
 
           <div class="relative" id="calendarFilterWrapper">
             <div class="inline-flex items-center bg-white border border-[#E9E2D7] hover:border-[#C86D51] rounded-full text-xs sm:text-sm text-[#292421] transition-colors">
@@ -207,8 +286,14 @@
                   <i data-lucide="chevron-left" class="w-4 h-4"></i>
                 </button>
                 <div class="flex items-center gap-1.5">
-                  <select id="calMonthSelect" aria-label="Month" class="px-2 py-1 bg-[#FAF7F2] border border-[#E9E2D7] rounded-lg text-xs font-semibold text-[#292421] focus:outline-none focus:border-[#C86D51]"></select>
-                  <select id="calYearSelect" aria-label="Year" class="px-2 py-1 bg-[#FAF7F2] border border-[#E9E2D7] rounded-lg text-xs font-semibold text-[#292421] focus:outline-none focus:border-[#C86D51]"></select>
+                  <button id="calMonthSelect" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 bg-[#FAF7F2] border border-[#E9E2D7] hover:border-[#C86D51] rounded-lg text-xs font-semibold text-[#292421] transition-colors">
+                    <span id="calMonthLabel">Month</span>
+                    <i data-lucide="chevron-down" class="w-3 h-3 text-[#8A7F76]"></i>
+                  </button>
+                  <button id="calYearSelect" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 bg-[#FAF7F2] border border-[#E9E2D7] hover:border-[#C86D51] rounded-lg text-xs font-semibold text-[#292421] transition-colors">
+                    <span id="calYearLabel">Year</span>
+                    <i data-lucide="chevron-down" class="w-3 h-3 text-[#8A7F76]"></i>
+                  </button>
                 </div>
                 <button id="calNextMonthBtn" type="button" class="p-1.5 rounded-full hover:bg-[#FAF7F2] text-[#574F49]" aria-label="Next month">
                   <i data-lucide="chevron-right" class="w-4 h-4"></i>
@@ -218,6 +303,7 @@
               <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold uppercase text-[#8A7F76] mb-1.5">
                 <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
               </div>
+              <div id="calSubPicker" class="hidden mb-2 max-h-48 overflow-y-auto p-1.5 rounded-xl bg-[#FAF7F2] border border-[#E9E2D7]"></div>
               <div id="calDaysGrid" class="grid grid-cols-7 gap-1"></div>
 
               <div class="mt-3 pt-2.5 border-t border-[#F0EAE1] flex items-center justify-between gap-2 flex-wrap">
@@ -342,8 +428,14 @@
                   <i data-lucide="chevron-left" class="w-4 h-4"></i>
                 </button>
                 <div class="flex items-center gap-1.5">
-                  <select id="entryCalMonthSelect" aria-label="Month" class="px-2 py-1 bg-[#FAF7F2] border border-[#E9E2D7] rounded-lg text-xs font-semibold text-[#292421] focus:outline-none focus:border-[#C86D51]"></select>
-                  <select id="entryCalYearSelect" aria-label="Year" class="px-2 py-1 bg-[#FAF7F2] border border-[#E9E2D7] rounded-lg text-xs font-semibold text-[#292421] focus:outline-none focus:border-[#C86D51]"></select>
+                  <button id="entryCalMonthSelect" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 bg-[#FAF7F2] border border-[#E9E2D7] hover:border-[#C86D51] rounded-lg text-xs font-semibold text-[#292421] transition-colors">
+                    <span id="entryCalMonthLabel">Month</span>
+                    <i data-lucide="chevron-down" class="w-3 h-3 text-[#8A7F76]"></i>
+                  </button>
+                  <button id="entryCalYearSelect" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 bg-[#FAF7F2] border border-[#E9E2D7] hover:border-[#C86D51] rounded-lg text-xs font-semibold text-[#292421] transition-colors">
+                    <span id="entryCalYearLabel">Year</span>
+                    <i data-lucide="chevron-down" class="w-3 h-3 text-[#8A7F76]"></i>
+                  </button>
                 </div>
                 <button id="entryCalNextMonthBtn" type="button" class="p-1.5 rounded-full hover:bg-[#FAF7F2] text-[#574F49]" aria-label="Next month">
                   <i data-lucide="chevron-right" class="w-4 h-4"></i>
@@ -353,6 +445,7 @@
               <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold uppercase text-[#8A7F76] mb-1.5">
                 <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
               </div>
+              <div id="entryCalSubPicker" class="hidden mb-2 max-h-48 overflow-y-auto p-1.5 rounded-xl bg-[#FAF7F2] border border-[#E9E2D7]"></div>
               <div id="entryCalDaysGrid" class="grid grid-cols-7 gap-1"></div>
 
               <div class="mt-3 pt-2.5 border-t border-[#F0EAE1] flex items-center justify-between gap-2 flex-wrap">
@@ -490,6 +583,61 @@
     </div>
   </div>
 
+  <!-- Yearbook & Backup Modal -->
+  <div id="exportModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl border border-[#E9E2D7] shadow-2xl w-full max-w-md max-h-[88vh] flex flex-col overflow-hidden animate-fade-up">
+      <div class="px-5 py-4 border-b border-[#EFE9DF] flex items-center justify-between">
+        <div>
+          <h2 class="font-serif-title text-lg font-semibold">Yearbook &amp; Backup</h2>
+          <p class="text-xs text-[#6E655E] mt-0.5">Print a PDF memory book or save an offline backup</p>
+        </div>
+        <button id="closeExportModalBtn" type="button" class="p-1.5 text-[#8A7F76] hover:text-[#292421] hover:bg-[#FAF7F2] rounded-full">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-5 overflow-y-auto">
+        <div class="bg-[#FAF7F2] rounded-2xl border border-[#EFE9DF] p-4 space-y-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="book-open" class="w-4 h-4 text-[#C86D51]"></i>
+            <h3 class="text-sm font-semibold text-[#292421]">Printable Yearbook (PDF)</h3>
+          </div>
+          <p class="text-xs text-[#6E655E]">Creates a clean, formatted memory book with photos and dates ready to print or Save as PDF.</p>
+          <div class="relative" id="yearbookScopeWrapper">
+            <label for="yearbookScopeBtn" class="block text-[11px] font-semibold uppercase tracking-wide text-[#8A7F76] mb-1">Include Memories</label>
+            <input type="hidden" id="yearbookScopeSelect" value="all" />
+            <button id="yearbookScopeBtn" type="button" class="w-full px-3 py-2 bg-white border border-[#E9E2D7] hover:border-[#C86D51] rounded-xl text-xs sm:text-sm text-[#292421] flex items-center justify-between gap-2 transition-colors text-left">
+              <span id="yearbookScopeLabel" class="truncate">All memories</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-[#8A7F76] shrink-0"></i>
+            </button>
+            <div id="yearbookScopePopover" class="hidden mt-1.5 w-full bg-white rounded-xl border border-[#E9E2D7] shadow-xl p-1.5 max-h-48 overflow-y-auto space-y-1 animate-fade-up"></div>
+          </div>
+          <button id="generateYearbookBtn" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[#C86D51] hover:bg-[#B15B41] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            Open Printable Yearbook
+          </button>
+        </div>
+
+        <div class="bg-[#FAF7F2] rounded-2xl border border-[#EFE9DF] p-4 space-y-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="hard-drive-download" class="w-4 h-4 text-[#C86D51]"></i>
+            <h3 class="text-sm font-semibold text-[#292421]">Full Backup File (.json)</h3>
+          </div>
+          <p class="text-xs text-[#6E655E]">Save all memories, photos, reactions, and comments offline, or restore/merge from a backup file.</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="yearbookExportJsonBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-[#292421] hover:bg-[#3F3833] text-white text-xs font-medium transition-colors">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              Download
+            </button>
+            <button id="yearbookImportJsonBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-white border border-[#E9E2D7] hover:border-[#C86D51] text-[#292421] text-xs font-medium transition-colors">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              Import
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Likes & Comments Activity Modal -->
   <div id="activityModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl border border-[#E9E2D7] shadow-2xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden animate-fade-up">
@@ -559,7 +707,7 @@
               <button id="connectSyncBtn" type="submit" class="px-4 py-2 rounded-full bg-[#C86D51] hover:bg-[#B15B41] text-white text-xs sm:text-sm font-medium transition-colors">Connect &amp; Sync Now</button>
               <button id="copyInviteLinkBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#292421] hover:bg-[#3F3833] text-white text-xs sm:text-sm font-medium transition-colors">
                 <i data-lucide="link" class="w-3.5 h-3.5"></i>
-                Copy Invite Link
+                Share Invite &amp; Install Link
               </button>
               <button id="manualSyncNowBtn" type="button" class="hidden px-3.5 py-2 rounded-full bg-white border border-[#E9E2D7] hover:border-[#C86D51] text-xs sm:text-sm font-medium transition-colors">Sync Now</button>
               <button id="disconnectSyncBtn" type="button" class="hidden px-3.5 py-2 rounded-full text-red-600 hover:bg-red-50 text-xs sm:text-sm font-medium transition-colors">Disconnect</button>
@@ -715,8 +863,39 @@
     </button>
   </div>
 
+  <!-- Smart Install App Sheet (opened automatically via ?install=1 share link) -->
+  <div id="installAppModal" class="hidden fixed inset-0 z-[55] bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl border border-[#E9E2D7] shadow-2xl w-full max-w-sm overflow-hidden animate-fade-up">
+      <div class="p-5 text-center space-y-3">
+        <div class="w-12 h-12 rounded-2xl bg-[#C86D51] text-white flex items-center justify-center mx-auto shadow-sm">
+          <i data-lucide="book-heart" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h2 id="installModalTitle" class="font-serif-title text-lg font-semibold text-[#292421]">Install Our Circle</h2>
+          <p class="text-xs text-[#6E655E] mt-1">Add the diary to your home screen or desktop for full-screen access and instant alerts.</p>
+        </div>
+        <div id="installNativeSection" class="hidden pt-1">
+          <button id="triggerNativeInstallBtn" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[#C86D51] hover:bg-[#B15B41] text-white text-sm font-semibold shadow-sm transition-colors">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            Install App Now
+          </button>
+        </div>
+        <div id="installManualGuide" class="text-left bg-[#FAF7F2] border border-[#EFE9DF] rounded-2xl p-3.5 text-xs text-[#3F3833] space-y-1.5"></div>
+        <button id="dismissInstallModalBtn" type="button" class="w-full py-2 text-xs font-medium text-[#8A7F76] hover:text-[#292421] transition-colors">
+          Continue in Browser
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Floating New Entry Button -->
+  <button id="mobileNewEntryFab" type="button" aria-label="New diary entry" class="sm:hidden fixed bottom-5 right-5 z-40 inline-flex items-center gap-1.5 px-4 py-3 rounded-full bg-[#C86D51] hover:bg-[#B15B41] active:scale-95 text-white text-sm font-semibold shadow-xl transition-all">
+    <i data-lucide="plus" class="w-4 h-4"></i>
+    <span>New</span>
+  </button>
+
   <!-- Toast Container -->
-  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toastContainer" class="fixed bottom-20 sm:bottom-5 right-4 sm:right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <script>
     (function () {
@@ -762,8 +941,12 @@
 
       // Apply invite link params (?db=...&room=...) if present
       let invitedViaLink = false;
+      let requestedInstallPrompt = false;
       try {
         const params = new URLSearchParams(window.location.search);
+        if (params.get('install') === '1') {
+          requestedInstallPrompt = true;
+        }
         const paramDb = params.get('db');
         const paramRoom = params.get('room');
         if (paramDb && paramRoom && paramDb.startsWith('https://')) {
@@ -821,10 +1004,54 @@
         return state.friends.find(f => f.id === id) || { id: 'unknown', name: 'Friend', color: '#8A7F76' };
       }
 
+      const REACTION_EMOJIS = ['❤️', '😂', '🔥', '😭', '🎉'];
+      let openReactionPickerEntryId = null;
+
       function getValidLikes(likesArr) {
         if (!Array.isArray(likesArr)) return [];
         const activeIds = new Set(state.friends.map(f => f.id));
         return likesArr.filter(fid => activeIds.has(fid));
+      }
+
+      function getValidReactions(entry) {
+        const activeIds = new Set(state.friends.map(f => f.id));
+        const map = new Map();
+        if (entry && entry.reactions && typeof entry.reactions === 'object') {
+          Object.entries(entry.reactions).forEach(([fid, val]) => {
+            if (!activeIds.has(fid)) return;
+            const emoji = typeof val === 'string' ? val : (val && val.emoji ? val.emoji : '❤️');
+            const reactedAt = (val && typeof val === 'object' && val.reactedAt) ? Number(val.reactedAt) : Number(entry.updatedAt || entry.createdAt || 0);
+            map.set(fid, { friendId: fid, emoji, reactedAt });
+          });
+        }
+        if (entry && Array.isArray(entry.likes)) {
+          entry.likes.forEach(fid => {
+            if (activeIds.has(fid) && !map.has(fid)) {
+              map.set(fid, { friendId: fid, emoji: '❤️', reactedAt: Number(entry.updatedAt || entry.createdAt || 0) });
+            }
+          });
+        }
+        return Array.from(map.values());
+      }
+
+      function setEntryReaction(entry, friendId, emoji) {
+        if (!entry || !friendId) return;
+        if (!entry.reactions || typeof entry.reactions !== 'object') {
+          entry.reactions = {};
+          if (Array.isArray(entry.likes)) {
+            entry.likes.forEach(fid => {
+              entry.reactions[fid] = { emoji: '❤️', reactedAt: Number(entry.updatedAt || Date.now()) };
+            });
+          }
+        }
+        const existing = entry.reactions[friendId];
+        const existingEmoji = typeof existing === 'string' ? existing : (existing && existing.emoji);
+        if (!emoji || existingEmoji === emoji) {
+          delete entry.reactions[friendId];
+        } else {
+          entry.reactions[friendId] = { emoji, reactedAt: Date.now() };
+        }
+        entry.likes = Object.keys(entry.reactions);
       }
 
       function scrubDeletedLikesFromEntries() {
@@ -832,6 +1059,14 @@
         const deletedMap = state.deletedFriendIds || {};
         let scrubbed = false;
         state.entries.forEach(entry => {
+          if (entry.reactions && typeof entry.reactions === 'object') {
+            Object.keys(entry.reactions).forEach(fid => {
+              if (deletedMap[fid] || !activeIds.has(fid)) {
+                delete entry.reactions[fid];
+                scrubbed = true;
+              }
+            });
+          }
           if (Array.isArray(entry.likes)) {
             const clean = entry.likes.filter(fid => !deletedMap[fid] && activeIds.has(fid));
             if (clean.length !== entry.likes.length) {
@@ -1129,13 +1364,40 @@
           }).join('');
         }
 
-        // Friend filter select
+        // Friend filter color-coded heatmap dropdown
         const filterSelect = document.getElementById('friendFilterSelect');
-        const prevVal = filterFriend;
-        filterSelect.innerHTML = '<option value="all">All friends</option>' +
-          state.friends.map(f => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.name)}</option>`).join('');
-        filterSelect.value = state.friends.some(f => f.id === prevVal) ? prevVal : 'all';
-        filterFriend = filterSelect.value;
+        const validFriend = state.friends.some(f => f.id === filterFriend) ? filterFriend : 'all';
+        filterFriend = validFriend;
+        if (filterSelect) filterSelect.value = validFriend;
+        const activeLabel = validFriend === 'all' ? 'All friends' : getFriend(validFriend).name;
+        const labelEl = document.getElementById('friendFilterLabel');
+        if (labelEl) labelEl.textContent = activeLabel;
+
+        const listEl = document.getElementById('friendFilterList');
+        if (listEl) {
+          const totalCount = state.entries.length;
+          const allSelected = validFriend === 'all';
+          let rows = `
+            <button type="button" data-pick-friend-filter="all" class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-medium transition-colors ${getHeatmapChipClass(totalCount, allSelected)}">
+              <span class="truncate font-semibold">All friends</span>
+              <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-black/10 shrink-0">${totalCount}</span>
+            </button>
+          `;
+          rows += state.friends.map(f => {
+            const cnt = state.entries.filter(e => e.authorId === f.id || e.lastEditedBy === f.id).length;
+            const isSel = validFriend === f.id;
+            return `
+              <button type="button" data-pick-friend-filter="${escapeHtml(f.id)}" class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-medium transition-colors ${getHeatmapChipClass(cnt, isSel)}">
+                <span class="flex items-center gap-2 min-w-0">
+                  <span class="w-5 h-5 rounded-full text-white text-[9px] font-semibold flex items-center justify-center shrink-0" style="background:${escapeHtml(f.color)}">${escapeHtml(getInitials(f.name))}</span>
+                  <span class="truncate">${escapeHtml(f.name)}</span>
+                </span>
+                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-black/10 shrink-0">${cnt}</span>
+              </button>
+            `;
+          }).join('');
+          listEl.innerHTML = rows;
+        }
       }
 
       function renderTimeline(entries) {
@@ -1175,8 +1437,11 @@
         const isEntryOwner = Boolean(state.currentFriendId && entry.authorId === state.currentFriendId);
         const editor = entry.lastEditedBy ? getFriend(entry.lastEditedBy) : null;
         const activeName = hasActiveProfile() ? getFriend(state.currentFriendId).name : 'Friend';
-        const likes = getValidLikes(entry.likes);
-        const likedByMe = state.currentFriendId ? likes.includes(state.currentFriendId) : false;
+        const reactions = getValidReactions(entry);
+        const myReactionObj = state.currentFriendId ? reactions.find(r => r.friendId === state.currentFriendId) : null;
+        const myEmoji = myReactionObj ? myReactionObj.emoji : '';
+        const uniqueEmojis = Array.from(new Set(reactions.map(r => r.emoji))).slice(0, 3);
+        const pickerOpen = openReactionPickerEntryId === entry.id;
         const comments = Array.isArray(entry.comments) ? entry.comments : [];
         const photos = Array.isArray(entry.photos) ? entry.photos : [];
         const commentsOpen = Boolean(expandedComments[entry.id]);
@@ -1394,7 +1659,7 @@
                 <div class="min-w-0">
                   <div class="flex items-center gap-2 flex-wrap">
                     <span class="text-sm font-semibold text-[#292421]">${escapeHtml(author.name)}</span>
-                    <span class="text-xs text-[#8A7F76]">&bull;</span>
+                    <span class="hidden sm:inline text-xs text-[#8A7F76]">&bull;</span>
                     <button type="button" data-filter-by-date="${escapeHtml(entry.date)}" title="Filter memories on this date" class="text-[11px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1 transition-colors ${getDateHeatmapBadgeClass(entry.date)}">
                       <i data-lucide="calendar" class="w-3 h-3"></i>
                       ${escapeHtml(formatEntryDate(entry.date))}
@@ -1433,12 +1698,25 @@
             <div class="mt-4 pt-3 border-t border-[#F2ECE3] space-y-2">
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <div class="flex items-center gap-2">
-                  <button type="button" data-toggle-like="${escapeHtml(entry.id)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
-                    likedByMe ? 'bg-rose-50 text-rose-600 border border-rose-200' : 'bg-[#FAF7F2] text-[#6E655E] hover:text-rose-600 border border-transparent'
-                  }">
-                    <i data-lucide="heart" class="w-3.5 h-3.5 ${likedByMe ? 'fill-rose-500 text-rose-500' : ''}"></i>
-                    <span>${likes.length}</span>
-                  </button>
+                  <div class="relative" data-reaction-wrap="${escapeHtml(entry.id)}">
+                    <button type="button" data-toggle-reaction-picker="${escapeHtml(entry.id)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                      myEmoji ? 'bg-rose-50 text-rose-600 border border-rose-200' : 'bg-[#FAF7F2] text-[#6E655E] hover:text-rose-600 border border-transparent'
+                    }">
+                      ${myEmoji
+                        ? `<span class="text-sm leading-none">${myEmoji}</span>`
+                        : (uniqueEmojis.length
+                            ? `<span class="text-xs leading-none">${uniqueEmojis.join('')}</span>`
+                            : `<i data-lucide="heart" class="w-3.5 h-3.5"></i>`)}
+                      <span>${reactions.length}</span>
+                    </button>
+                    ${pickerOpen ? `
+                    <div class="absolute left-0 bottom-full mb-2 z-30 bg-white border border-[#E9E2D7] rounded-full shadow-xl px-2 py-1.5 flex items-center gap-1 animate-fade-up">
+                      ${REACTION_EMOJIS.map(em => `
+                        <button type="button" data-pick-reaction="${escapeHtml(entry.id)}" data-emoji="${em}" class="w-8 h-8 rounded-full flex items-center justify-center text-base hover:scale-125 active:scale-95 transition-transform ${myEmoji === em ? 'bg-[#FAF7F2] ring-2 ring-[#C86D51]' : 'hover:bg-[#FAF7F2]'}">${em}</button>
+                      `).join('')}
+                    </div>
+                    ` : ''}
+                  </div>
 
                   <button type="button" data-toggle-comments="${escapeHtml(entry.id)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[#FAF7F2] text-[#6E655E] hover:text-[#292421] transition-colors">
                     <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
@@ -1451,15 +1729,15 @@
                 </button>
               </div>
 
-              ${likes.length > 0 ? `
-              <button type="button" data-open-activity="${escapeHtml(entry.id)}" class="flex items-center gap-1.5 text-left text-xs text-[#6E655E] hover:text-[#292421] transition-colors">
-                <span class="flex -space-x-1.5">
-                  ${likes.slice(0, 4).map(fid => {
-                    const lf = getFriend(fid);
+              ${reactions.length > 0 ? `
+              <button type="button" data-open-activity="${escapeHtml(entry.id)}" class="flex items-center gap-1.5 text-left text-xs text-[#6E655E] hover:text-[#292421] transition-colors max-w-full">
+                <span class="flex -space-x-1.5 shrink-0">
+                  ${reactions.slice(0, 4).map(r => {
+                    const lf = getFriend(r.friendId);
                     return `<span class="w-4 h-4 rounded-full text-white text-[8px] font-semibold flex items-center justify-center ring-1 ring-white" style="background:${escapeHtml(lf.color)}">${escapeHtml(getInitials(lf.name))}</span>`;
                   }).join('')}
                 </span>
-                <span class="truncate">Liked by <strong class="font-medium text-[#3F3833]">${likes.map(fid => escapeHtml(getFriend(fid).name)).join(', ')}</strong></span>
+                <span class="truncate">${uniqueEmojis.join('')} Reacted by <strong class="font-medium text-[#3F3833]">${reactions.map(r => escapeHtml(getFriend(r.friendId).name)).join(', ')}</strong></span>
               </button>
               ` : ''}
             </div>
@@ -2110,25 +2388,78 @@
       let entryCalViewYear = new Date().getFullYear();
       let entryCalViewMonth = new Date().getMonth();
 
-      function renderHeatmapGrid({ monthSelId, yearSelId, gridId, viewYear, viewMonth, selectedIso, dataAttr }) {
-        const monthSel = document.getElementById(monthSelId);
-        const yearSel = document.getElementById(yearSelId);
-        const gridEl = document.getElementById(gridId);
-        if (!monthSel || !yearSel || !gridEl) return;
+      const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      let activeCalSubMode = null; // 'month' | 'year' | null
+      let activeEntryCalSubMode = null;
 
-        if (!monthSel.options.length) {
-          monthSel.innerHTML = MONTH_NAMES.map((m, idx) => `<option value="${idx}">${m}</option>`).join('');
-        }
-        monthSel.value = String(viewMonth);
+      function getHeatmapChipClass(count, isSelected) {
+        let bg = 'bg-[#FAF7F2] text-[#6E655E] hover:bg-[#F1EAE0]';
+        if (count === 1) bg = 'bg-[#F7DDD3] text-[#7C3420] font-semibold hover:bg-[#F2CEBF]';
+        else if (count === 2) bg = 'bg-[#E5A38C] text-[#4A1C10] font-semibold hover:bg-[#DE9379]';
+        else if (count >= 3) bg = 'bg-[#C86D51] text-white font-bold hover:bg-[#B15B41]';
+        return bg + (isSelected ? ' ring-2 ring-inset ring-[#292421]' : '');
+      }
 
-        if (!yearSel.options.length) {
-          let yHtml = '';
-          for (let y = 2100; y >= 1900; y--) {
-            yHtml += `<option value="${y}">${y}</option>`;
+      function getMonthPostCounts(year) {
+        const prefix = String(year) + '-';
+        const out = {};
+        state.entries.forEach(e => {
+          if (e && e.date && e.date.startsWith(prefix)) {
+            const m = Number(e.date.slice(5, 7)) - 1;
+            if (m >= 0 && m <= 11) out[m] = (out[m] || 0) + 1;
           }
-          yearSel.innerHTML = yHtml;
+        });
+        return out;
+      }
+
+      function getYearPostCounts() {
+        const out = {};
+        state.entries.forEach(e => {
+          if (e && e.date && e.date.length >= 4) {
+            const y = Number(e.date.slice(0, 4));
+            if (y >= 1900 && y <= 2100) out[y] = (out[y] || 0) + 1;
+          }
+        });
+        return out;
+      }
+
+      function renderCalendarSubPicker(subPickerId, mode, viewYear, viewMonth, prefixAttr) {
+        const el = document.getElementById(subPickerId);
+        if (!el) return;
+        if (!mode) {
+          el.classList.add('hidden');
+          el.innerHTML = '';
+          return;
         }
-        yearSel.value = String(Math.max(1900, Math.min(2100, viewYear)));
+        el.classList.remove('hidden');
+        if (mode === 'month') {
+          const mCounts = getMonthPostCounts(viewYear);
+          el.innerHTML = `<div class="grid grid-cols-3 gap-1.5">${SHORT_MONTHS.map((m, idx) => {
+            const cnt = mCounts[idx] || 0;
+            return `<button type="button" data-${prefixAttr}-pick-month="${idx}" class="py-1.5 px-1 rounded-lg text-xs flex flex-col items-center justify-center transition-all ${getHeatmapChipClass(cnt, idx === viewMonth)}"><span>${m}</span>${cnt > 0 ? `<span class="text-[9px] leading-none opacity-85">${cnt}</span>` : ''}</button>`;
+          }).join('')}</div>`;
+        } else {
+          const yCounts = getYearPostCounts();
+          let btns = '';
+          for (let y = 2100; y >= 1900; y--) {
+            const cnt = yCounts[y] || 0;
+            const isSel = y === viewYear;
+            btns += `<button type="button" data-${prefixAttr}-pick-year="${y}" ${isSel ? 'data-active-year="1"' : ''} class="py-1.5 px-1 rounded-lg text-xs flex flex-col items-center justify-center transition-all ${getHeatmapChipClass(cnt, isSel)}"><span>${y}</span>${cnt > 0 ? `<span class="text-[9px] leading-none opacity-85">${cnt}</span>` : ''}</button>`;
+          }
+          el.innerHTML = `<div class="grid grid-cols-4 gap-1">${btns}</div>`;
+          const activeBtn = el.querySelector('[data-active-year="1"]');
+          if (activeBtn) activeBtn.scrollIntoView({ block: 'center' });
+        }
+      }
+
+      function renderHeatmapGrid({ monthLabelId, yearLabelId, subPickerId, subMode, prefixAttr, gridId, viewYear, viewMonth, selectedIso, dataAttr }) {
+        const mLabel = document.getElementById(monthLabelId);
+        const yLabel = document.getElementById(yearLabelId);
+        const gridEl = document.getElementById(gridId);
+        if (!gridEl) return;
+        if (mLabel) mLabel.textContent = SHORT_MONTHS[viewMonth] || 'Month';
+        if (yLabel) yLabel.textContent = String(Math.max(1900, Math.min(2100, viewYear)));
+        renderCalendarSubPicker(subPickerId, subMode, viewYear, viewMonth, prefixAttr);
 
         const counts = getDatePostCounts();
         const firstDay = new Date(viewYear, viewMonth, 1).getDay();
@@ -2151,7 +2482,7 @@
           else if (count >= 3) bgClass = 'bg-[#C86D51] text-white font-bold hover:bg-[#B15B41]';
 
           const ringClass = isSelected
-            ? 'ring-2 ring-[#292421]'
+            ? 'ring-2 ring-inset ring-[#292421]'
             : (isToday ? 'ring-1 ring-[#C86D51]' : '');
 
           cells += `
@@ -2166,8 +2497,11 @@
 
       function renderCalendarHeatmap() {
         renderHeatmapGrid({
-          monthSelId: 'calMonthSelect',
-          yearSelId: 'calYearSelect',
+          monthLabelId: 'calMonthLabel',
+          yearLabelId: 'calYearLabel',
+          subPickerId: 'calSubPicker',
+          subMode: activeCalSubMode,
+          prefixAttr: 'cal',
           gridId: 'calDaysGrid',
           viewYear: calViewYear,
           viewMonth: calViewMonth,
@@ -2190,8 +2524,11 @@
 
       function renderEntryDateHeatmap() {
         renderHeatmapGrid({
-          monthSelId: 'entryCalMonthSelect',
-          yearSelId: 'entryCalYearSelect',
+          monthLabelId: 'entryCalMonthLabel',
+          yearLabelId: 'entryCalYearLabel',
+          subPickerId: 'entryCalSubPicker',
+          subMode: activeEntryCalSubMode,
+          prefixAttr: 'entry-cal',
           gridId: 'entryCalDaysGrid',
           viewYear: entryCalViewYear,
           viewMonth: entryCalViewMonth,
@@ -2383,11 +2720,143 @@
         `;
       }
 
+      const THEME_STORAGE_KEY = 'our_circle_theme';
+      const DEVICE_NOTIFS_KEY = 'our_circle_device_notifs';
+
+      function applyTheme(mode) {
+        const isDark = mode === 'dark';
+        document.documentElement.classList.toggle('dark', isDark);
+        localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.setAttribute('content', isDark ? '#161311' : '#C86D51');
+        const sw = document.getElementById('darkModeSwitch');
+        const knob = document.getElementById('darkModeKnob');
+        if (sw && knob) {
+          sw.classList.toggle('bg-[#C86D51]', isDark);
+          sw.classList.toggle('bg-[#E5DDD1]', !isDark);
+          knob.style.transform = isDark ? 'translateX(16px)' : 'translateX(0px)';
+        }
+      }
+
+      function isDeviceNotifPrefOn() {
+        return localStorage.getItem(DEVICE_NOTIFS_KEY) !== '0';
+      }
+
+      function isDeviceNotifsEnabled() {
+        return isDeviceNotifPrefOn()
+          && typeof Notification !== 'undefined'
+          && Notification.permission === 'granted';
+      }
+
+      function updateDeviceNotifButtonUI() {
+        const btn = document.getElementById('toggleDeviceNotifBtn');
+        if (!btn) return;
+        const prefOn = isDeviceNotifPrefOn() && (typeof Notification === 'undefined' || Notification.permission !== 'denied');
+        btn.textContent = prefOn ? 'Alerts: On' : 'Alerts: Off';
+        btn.className = prefOn
+          ? 'px-2 py-0.5 rounded-full text-[10px] font-semibold border border-[#C86D51] bg-[#C86D51] text-white transition-colors'
+          : 'px-2 py-0.5 rounded-full text-[10px] font-semibold border border-[#E9E2D7] bg-[#FAF7F2] text-[#574F49] hover:border-[#C86D51] transition-colors';
+      }
+
+      let autoNotifPrompted = false;
+      function maybeAutoEnableNotifications() {
+        if (autoNotifPrompted || !isDeviceNotifPrefOn()) return;
+        if (typeof Notification === 'undefined' || Notification.permission !== 'default') return;
+        autoNotifPrompted = true;
+        Notification.requestPermission().then(() => {
+          updateDeviceNotifButtonUI();
+        }).catch(() => {});
+      }
+
+      function fireDeviceNotification(title, body) {
+        if (!isDeviceNotifsEnabled()) return;
+        try {
+          if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+            navigator.serviceWorker.ready.then(reg => {
+              reg.showNotification(title, {
+                body,
+                icon: './icon-192.png',
+                badge: './icon-192.png',
+                tag: 'our-circle-' + Date.now()
+              });
+            }).catch(() => {
+              new Notification(title, { body });
+            });
+          } else {
+            new Notification(title, { body });
+          }
+        } catch (err) {}
+      }
+
+      function notifyIncomingChanges(prevEntries, nextEntries) {
+        const myId = state.currentFriendId;
+        if (!myId || !Array.isArray(prevEntries) || !Array.isArray(nextEntries)) return;
+        const prevMap = new Map(prevEntries.map(e => [e.id, e]));
+        const alerts = [];
+
+        nextEntries.forEach(entry => {
+          const prev = prevMap.get(entry.id);
+          const author = getFriend(entry.authorId);
+          const label = entry.title ? `"${entry.title}"` : `memory (${formatEntryDate(entry.date)})`;
+          if (!prev) {
+            if (entry.authorId !== myId) {
+              alerts.push({ title: `${author.name} posted a new memory`, body: label });
+            }
+            return;
+          }
+          const prevEdits = Array.isArray(prev.editHistory) ? prev.editHistory.length : 0;
+          const nextEdits = Array.isArray(entry.editHistory) ? entry.editHistory : [];
+          if (entry.authorId === myId && nextEdits.length > prevEdits) {
+            const latest = nextEdits[nextEdits.length - 1];
+            if (latest && latest.editorId !== myId) {
+              alerts.push({ title: `${getFriend(latest.editorId).name} edited your memory`, body: label });
+            }
+          }
+          if (entry.authorId === myId) {
+            const prevReacts = new Map(getValidReactions(prev).map(r => [r.friendId, r.emoji]));
+            getValidReactions(entry).forEach(r => {
+              if (r.friendId !== myId && prevReacts.get(r.friendId) !== r.emoji) {
+                alerts.push({ title: `${getFriend(r.friendId).name} reacted ${r.emoji}`, body: `On your ${label}` });
+              }
+            });
+          }
+          const prevComments = new Map((prev.comments || []).map(c => [c.id, c]));
+          (entry.comments || []).forEach(c => {
+            const pc = prevComments.get(c.id);
+            if (!pc && entry.authorId === myId && c.authorId !== myId) {
+              alerts.push({ title: `${getFriend(c.authorId).name} commented on your memory`, body: c.text.slice(0, 80) });
+            }
+            const prevReplies = new Set(((pc && pc.replies) || []).map(r => r.id));
+            (c.replies || []).forEach(r => {
+              if (!prevReplies.has(r.id) && r.authorId !== myId && (c.authorId === myId || entry.authorId === myId)) {
+                alerts.push({ title: `${getFriend(r.authorId).name} replied`, body: r.text.slice(0, 80) });
+              }
+            });
+          });
+        });
+
+        alerts.slice(0, 3).forEach(a => fireDeviceNotification(a.title, a.body));
+      }
+
       function getEditNotificationItems() {
+        const myId = state.currentFriendId;
         const items = [];
         state.entries.forEach(entry => {
           const creator = getFriend(entry.authorId);
           const createdDateLabel = formatEntryDate(entry.date);
+          const titleSnippet = entry.title ? `"${entry.title}"` : `memory (${createdDateLabel})`;
+
+          if (entry.createdAt && (!myId || entry.authorId !== myId)) {
+            items.push({
+              kind: 'new_entry',
+              entryId: entry.id,
+              actorName: creator.name,
+              actorColor: creator.color,
+              htmlText: `<span class="font-semibold">${escapeHtml(creator.name)}</span> posted a new memory <span class="text-[#6E655E]">(${escapeHtml(createdDateLabel)})</span>`,
+              ts: Number(entry.createdAt) || 0
+            });
+          }
+
           const history = Array.isArray(entry.editHistory) && entry.editHistory.length
             ? entry.editHistory
             : (entry.lastEditedBy ? [{ editorId: entry.lastEditedBy, editedAt: entry.updatedAt }] : []);
@@ -2395,26 +2864,70 @@
             if (!h || !h.editedAt) return;
             const editor = getFriend(h.editorId);
             items.push({
+              kind: 'edit',
               entryId: entry.id,
-              editorName: editor.name,
-              editorColor: editor.color,
-              creatorName: creator.name,
-              createdDateLabel,
-              editedAt: Number(h.editedAt) || 0
+              actorName: editor.name,
+              actorColor: editor.color,
+              htmlText: `<span class="font-semibold">${escapeHtml(editor.name)}</span> edited this memory <span class="text-[#6E655E]">(created on ${escapeHtml(createdDateLabel)}, created by ${escapeHtml(creator.name)})</span>`,
+              ts: Number(h.editedAt) || 0
+            });
+          });
+
+          if (myId && entry.authorId === myId) {
+            getValidReactions(entry).forEach(r => {
+              if (r.friendId === myId) return;
+              const actor = getFriend(r.friendId);
+              items.push({
+                kind: 'reaction',
+                entryId: entry.id,
+                actorName: actor.name,
+                actorColor: actor.color,
+                htmlText: `<span class="font-semibold">${escapeHtml(actor.name)}</span> reacted ${r.emoji} to your ${escapeHtml(titleSnippet)}`,
+                ts: Number(r.reactedAt) || Number(entry.updatedAt || entry.createdAt || 0)
+              });
+            });
+          }
+
+          (entry.comments || []).forEach(c => {
+            if (myId && entry.authorId === myId && c.authorId !== myId) {
+              const actor = getFriend(c.authorId);
+              items.push({
+                kind: 'comment',
+                entryId: entry.id,
+                actorName: actor.name,
+                actorColor: actor.color,
+                htmlText: `<span class="font-semibold">${escapeHtml(actor.name)}</span> commented on your ${escapeHtml(titleSnippet)}`,
+                ts: Number(c.createdAt) || 0
+              });
+            }
+            (c.replies || []).forEach(rep => {
+              if (myId && rep.authorId !== myId && (c.authorId === myId || entry.authorId === myId)) {
+                const actor = getFriend(rep.authorId);
+                items.push({
+                  kind: 'reply',
+                  entryId: entry.id,
+                  actorName: actor.name,
+                  actorColor: actor.color,
+                  htmlText: `<span class="font-semibold">${escapeHtml(actor.name)}</span> replied on ${escapeHtml(titleSnippet)}`,
+                  ts: Number(rep.createdAt) || 0
+                });
+              }
             });
           });
         });
-        items.sort((a, b) => b.editedAt - a.editedAt);
-        return items.slice(0, 25);
+
+        items.sort((a, b) => b.ts - a.ts);
+        return items.slice(0, 30);
       }
 
       function renderEditNotifications() {
+        updateDeviceNotifButtonUI();
         const listEl = document.getElementById('editNotifList');
         const badgeEl = document.getElementById('editNotifBadge');
         if (!listEl || !badgeEl) return;
         const lastSeen = Number(localStorage.getItem(LAST_SEEN_EDIT_KEY) || 0);
         const items = getEditNotificationItems();
-        const unreadCount = items.filter(it => it.editedAt > lastSeen).length;
+        const unreadCount = items.filter(it => it.ts > lastSeen).length;
         if (unreadCount > 0) {
           badgeEl.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
           badgeEl.classList.remove('hidden');
@@ -2422,26 +2935,138 @@
           badgeEl.classList.add('hidden');
         }
         if (!items.length) {
-          listEl.innerHTML = '<div class="px-4 py-6 text-center text-xs text-[#8A7F76]">No memory edits yet.</div>';
+          listEl.innerHTML = '<div class="px-4 py-6 text-center text-xs text-[#8A7F76]">No notifications yet.</div>';
           return;
         }
         listEl.innerHTML = items.map(it => {
-          const isUnread = it.editedAt > lastSeen;
+          const isUnread = it.ts > lastSeen;
           return `
-            <button type="button" data-open-notif-entry="${escapeHtml(it.entryId)}" class="w-full text-left px-4 py-3 hover:bg-[#FAF7F2] transition-colors flex items-start gap-2.5 ${isUnread ? 'bg-[#FFFBF7]' : ''}">
-              <span class="w-7 h-7 rounded-full text-white text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5" style="background:${escapeHtml(it.editorColor)}">${escapeHtml(getInitials(it.editorName))}</span>
+            <button type="button" data-open-notif-entry="${escapeHtml(it.entryId)}" data-notif-kind="${escapeHtml(it.kind)}" class="w-full text-left px-4 py-3 hover:bg-[#FAF7F2] transition-colors flex items-start gap-2.5 ${isUnread ? 'bg-[#FFFBF7]' : ''}">
+              <span class="w-7 h-7 rounded-full text-white text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5" style="background:${escapeHtml(it.actorColor)}">${escapeHtml(getInitials(it.actorName))}</span>
               <div class="min-w-0 flex-1">
-                <p class="text-xs text-[#292421] leading-snug break-words">
-                  <span class="font-semibold">${escapeHtml(it.editorName)}</span> edited this memory <span class="text-[#6E655E]">(created on ${escapeHtml(it.createdDateLabel)}, created by ${escapeHtml(it.creatorName)})</span>
-                </p>
+                <p class="text-xs text-[#292421] leading-snug break-words">${it.htmlText}</p>
                 <div class="flex items-center gap-1.5 mt-1">
                   ${isUnread ? '<span class="w-1.5 h-1.5 rounded-full bg-[#C86D51]"></span>' : ''}
-                  <span class="text-[11px] text-[#8A7F76]">${escapeHtml(formatShortTime(it.editedAt))}</span>
+                  <span class="text-[11px] text-[#8A7F76]">${escapeHtml(formatShortTime(it.ts))}</span>
                 </div>
               </div>
             </button>
           `;
         }).join('');
+      }
+
+      function openYearbookModal() {
+        const sel = document.getElementById('yearbookScopeSelect');
+        const pop = document.getElementById('yearbookScopePopover');
+        const months = Array.from(new Set(state.entries.map(e => (e.date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
+        const scopes = [
+          { val: 'all', label: 'All memories', count: state.entries.length },
+          { val: 'filtered', label: 'Current filtered view', count: getFilteredEntries().length }
+        ];
+        months.forEach(ym => {
+          const count = state.entries.filter(e => (e.date || '').startsWith(ym)).length;
+          scopes.push({ val: ym, label: formatMonthGroup(ym), count });
+        });
+        const curVal = scopes.some(s => s.val === sel.value) ? sel.value : 'all';
+        sel.value = curVal;
+        const activeScope = scopes.find(s => s.val === curVal) || scopes[0];
+        document.getElementById('yearbookScopeLabel').textContent = `${activeScope.label} (${activeScope.count})`;
+        pop.innerHTML = scopes.map(s => `
+          <button type="button" data-pick-yb-scope="${escapeHtml(s.val)}" data-yb-label="${escapeHtml(s.label)} (${s.count})" class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors ${getHeatmapChipClass(s.count, s.val === curVal)}">
+            <span class="truncate">${escapeHtml(s.label)}</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-black/10 shrink-0">${s.count}</span>
+          </button>
+        `).join('');
+        pop.classList.add('hidden');
+        document.getElementById('exportModal').classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function openPrintableYearbook() {
+        const scope = document.getElementById('yearbookScopeSelect').value;
+        let list = [];
+        let scopeTitle = 'Complete Yearbook';
+        if (scope === 'filtered') {
+          list = getFilteredEntries();
+          scopeTitle = 'Filtered Selection';
+        } else if (scope === 'all') {
+          list = state.entries.slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+        } else {
+          list = state.entries.filter(e => (e.date || '').startsWith(scope)).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+          scopeTitle = formatMonthGroup(scope);
+        }
+        if (!list.length) {
+          showToast('No memories in this selection to print.', 'error');
+          return;
+        }
+        const memberNames = state.friends.map(f => f.name).join(', ');
+        const cardsHtml = list.map(entry => {
+          const author = getFriend(entry.authorId);
+          const reactions = getValidReactions(entry);
+          const photos = Array.isArray(entry.photos) ? entry.photos : [];
+          const photoHtml = photos.length ? `<div class="photos ${photos.length === 1 ? 'single' : 'multi'}">${photos.map(p => `<figure><img src="${p.dataUrl}" alt="" />${p.caption ? `<figcaption>${escapeHtml(p.caption)}</figcaption>` : ''}</figure>`).join('')}</div>` : '';
+          return `
+            <article class="card">
+              <div class="meta"><strong>${escapeHtml(author.name)}</strong> · ${escapeHtml(formatEntryDate(entry.date))}${entry.location ? ' · ' + escapeHtml(entry.location) : ''}</div>
+              ${entry.title ? `<h2>${escapeHtml(entry.title)}</h2>` : ''}
+              ${entry.body ? `<p class="body">${escapeHtml(entry.body)}</p>` : ''}
+              ${photoHtml}
+              ${reactions.length ? `<div class="reacts">${Array.from(new Set(reactions.map(r => r.emoji))).join(' ')} ${reactions.length} reaction${reactions.length === 1 ? '' : 's'}</div>` : ''}
+            </article>
+          `;
+        }).join('');
+
+        const docHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>${escapeHtml(state.diaryTitle)} — Yearbook</title>
+          <style>
+            body{font-family:Georgia,serif;background:#FAF7F2;color:#292421;margin:0;padding:24px;line-height:1.55;}
+            .wrap{max-width:760px;margin:0 auto;}
+            .toolbar{display:flex;justify-content:flex-end;gap:10px;margin-bottom:18px;font-family:system-ui,sans-serif;}
+            .toolbar button{background:#C86D51;color:#fff;border:none;padding:9px 18px;border-radius:999px;font-weight:600;cursor:pointer;}
+            .cover{text-align:center;padding:28px 20px;background:#fff;border:1px solid #E9E2D7;border-radius:20px;margin-bottom:24px;}
+            .cover h1{margin:0 0 6px;font-size:28px;}
+            .cover p{margin:4px 0;color:#6E655E;font-family:system-ui,sans-serif;font-size:13px;}
+            .card{background:#fff;border:1px solid #E9E2D7;border-radius:18px;padding:18px 20px;margin-bottom:16px;break-inside:avoid;}
+            .meta{font-family:system-ui,sans-serif;font-size:12px;color:#6E655E;margin-bottom:6px;}
+            .card h2{margin:4px 0 8px;font-size:19px;}
+            .body{font-family:system-ui,sans-serif;font-size:14px;white-space:pre-line;margin:0 0 12px;}
+            .photos{display:grid;gap:10px;margin-top:10px;}
+            .photos.single{grid-template-columns:1fr;}
+            .photos.multi{grid-template-columns:repeat(2,1fr);}
+            figure{margin:0;}
+            figure img{width:100%;max-height:320px;object-fit:cover;border-radius:10px;}
+            figcaption{font-family:system-ui,sans-serif;font-size:11px;color:#6E655E;margin-top:4px;font-style:italic;}
+            .reacts{font-family:system-ui,sans-serif;font-size:12px;color:#6E655E;margin-top:10px;}
+            @media print{.toolbar{display:none;}body{background:#fff;padding:0;}.card,.cover{border-color:#ddd;}}
+          </style></head><body><div class="wrap">
+          <div class="toolbar"><button onclick="window.print()">Print / Save as PDF</button></div>
+          <div class="cover"><h1>${escapeHtml(state.diaryTitle)}</h1><p>${escapeHtml(scopeTitle)} · ${list.length} ${list.length === 1 ? 'memory' : 'memories'}</p>${memberNames ? `<p>Circle: ${escapeHtml(memberNames)}</p>` : ''}</div>
+          ${cardsHtml}
+        </div>  <script>
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
+</body></html>`;
+
+        const w = window.open('', '_blank');
+        if (w) {
+          w.document.open();
+          w.document.write(docHtml);
+          w.document.close();
+        } else {
+          const blob = new Blob([docHtml], { type: 'text/html' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${state.diaryTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-yearbook.html`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          showToast('Yearbook HTML downloaded (open to print/save as PDF).', 'success');
+        }
       }
 
       function openEditHistoryModal(entryId) {
@@ -2510,24 +3135,25 @@
         const entry = state.entries.find(e => e.id === entryId);
         if (!entry) return;
         const isOwner = Boolean(state.currentFriendId && entry.authorId === state.currentFriendId);
-        const likes = getValidLikes(entry.likes);
+        const reactions = getValidReactions(entry);
         const comments = Array.isArray(entry.comments) ? entry.comments : [];
         document.getElementById('activityModalSubtitle').textContent =
           (entry.title ? entry.title + ' · ' : '') + formatEntryDate(entry.date);
 
-        const likesHtml = likes.length
-          ? `<div class="space-y-2">${likes.map(fid => {
-              const f = getFriend(fid);
+        const likesHtml = reactions.length
+          ? `<div class="space-y-2">${reactions.map(r => {
+              const f = getFriend(r.friendId);
               return `
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2.5 min-w-0">
                     <span class="w-7 h-7 rounded-full text-white text-xs font-semibold flex items-center justify-center shrink-0" style="background:${escapeHtml(f.color)}">${escapeHtml(getInitials(f.name))}</span>
                     <span class="text-sm font-medium text-[#292421] truncate">${escapeHtml(f.name)}</span>
+                    <span class="text-sm leading-none shrink-0">${r.emoji}</span>
                   </div>
-                  ${isOwner ? `<button type="button" data-remove-entry-like="${escapeHtml(fid)}" data-entry-id="${escapeHtml(entry.id)}" class="px-2.5 py-1 rounded-full text-[11px] font-medium text-red-600 hover:bg-red-50 transition-colors shrink-0">Remove</button>` : ''}
+                  ${isOwner ? `<button type="button" data-remove-entry-like="${escapeHtml(r.friendId)}" data-entry-id="${escapeHtml(entry.id)}" class="px-2.5 py-1 rounded-full text-[11px] font-medium text-red-600 hover:bg-red-50 transition-colors shrink-0">Remove</button>` : ''}
                 </div>`;
             }).join('')}</div>`
-          : '<p class="text-xs text-[#8A7F76]">No likes yet.</p>';
+          : '<p class="text-xs text-[#8A7F76]">No reactions yet.</p>';
 
         const commentsHtml = comments.length
           ? `<div class="space-y-2.5">${comments.map(c => {
@@ -2552,7 +3178,7 @@
 
         document.getElementById('activityModalBody').innerHTML = `
           <div>
-            <h3 class="text-xs font-semibold uppercase tracking-wider text-[#8A7F76] mb-2.5">Liked by (${likes.length})</h3>
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-[#8A7F76] mb-2.5">Reactions (${reactions.length})</h3>
             ${likesHtml}
           </div>
           <div class="pt-4 border-t border-[#EFE9DF]">
@@ -2799,8 +3425,10 @@
           const remote = await res.json();
           if (isPushing) return;
           if (remote) {
+            const prevEntriesSnapshot = JSON.parse(JSON.stringify(state.entries || []));
             const changed = mergeRemoteData(remote);
             if (changed) {
+              notifyIncomingChanges(prevEntriesSnapshot, state.entries);
               saveState(false);
               renderApp();
             }
@@ -2860,19 +3488,122 @@
 
       // Event Listeners Setup
       function bindEvents() {
-        // PWA Install Prompt
+        // Smart Install Link & OS-Aware Install Sheet
+        function isRunningStandalone() {
+          return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        }
+
+        function buildShareInstallUrl() {
+          const base = window.location.origin + window.location.pathname;
+          const qp = new URLSearchParams();
+          if (state.syncConfig && state.syncConfig.enabled && state.syncConfig.dbUrl && state.syncConfig.roomCode) {
+            qp.set('db', state.syncConfig.dbUrl);
+            qp.set('room', state.syncConfig.roomCode);
+          }
+          qp.set('install', '1');
+          return `${base}?${qp.toString()}`;
+        }
+
+        async function shareOrCopyInstallLink() {
+          const url = buildShareInstallUrl();
+          const title = state.diaryTitle || 'Our Circle Diary';
+          const text = `Join & install ${title} on your phone or computer:`;
+          if (navigator.share) {
+            try {
+              await navigator.share({ title, text, url });
+              return;
+            } catch (err) {
+              if (err && err.name === 'AbortError') return;
+            }
+          }
+          await copyTextToClipboard(url);
+          showToast('Install & invite link copied! Share it with your friends.', 'success');
+        }
+
+        function updateInstallModalContent() {
+          const titleEl = document.getElementById('installModalTitle');
+          if (titleEl) titleEl.textContent = `Install ${state.diaryTitle || 'Our Circle'}`;
+          const nativeSec = document.getElementById('installNativeSection');
+          const guideEl = document.getElementById('installManualGuide');
+          if (!nativeSec || !guideEl) return;
+
+          if (deferredInstallPrompt) {
+            nativeSec.classList.remove('hidden');
+            guideEl.classList.add('hidden');
+            return;
+          }
+          nativeSec.classList.add('hidden');
+          guideEl.classList.remove('hidden');
+          const ua = navigator.userAgent || '';
+          const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+          const isMacSafari = /Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Edg/.test(ua);
+          const isAndroid = /Android/i.test(ua);
+
+          if (isIOS) {
+            guideEl.innerHTML = `
+              <p class="font-semibold text-[#292421]">Install on iPhone / iPad:</p>
+              <p>1. Tap the <strong>Share</strong> button at the bottom of Safari.</p>
+              <p>2. Scroll down and tap <strong>Add to Home Screen</strong>.</p>
+            `;
+          } else if (isMacSafari) {
+            guideEl.innerHTML = `
+              <p class="font-semibold text-[#292421]">Install on Mac (Safari):</p>
+              <p>Click <strong>File &rarr; Add to Dock</strong> in the top menu bar.</p>
+            `;
+          } else if (isAndroid) {
+            guideEl.innerHTML = `
+              <p class="font-semibold text-[#292421]">Install on Android:</p>
+              <p>Tap the browser menu (<strong>⋮</strong>) and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
+            `;
+          } else {
+            guideEl.innerHTML = `
+              <p class="font-semibold text-[#292421]">Install on Windows / Mac:</p>
+              <p>Click the <strong>Install icon</strong> in the right side of Chrome/Edge's address bar (or open the browser menu &rarr; <strong>Install app</strong>).</p>
+            `;
+          }
+        }
+
+        function openInstallAppModal() {
+          if (isRunningStandalone()) return;
+          updateInstallModalContent();
+          document.getElementById('installAppModal').classList.remove('hidden');
+          if (window.lucide) lucide.createIcons();
+        }
+
         window.addEventListener('beforeinstallprompt', (e) => {
           e.preventDefault();
           deferredInstallPrompt = e;
-          document.getElementById('installAppBtn').classList.remove('hidden');
+          updateInstallModalContent();
         });
-        document.getElementById('installAppBtn').addEventListener('click', async () => {
+
+        window.addEventListener('appinstalled', () => {
+          deferredInstallPrompt = null;
+          document.getElementById('installAppModal').classList.add('hidden');
+          showToast('App installed on your device!', 'success');
+        });
+
+        document.getElementById('triggerNativeInstallBtn').addEventListener('click', async () => {
           if (!deferredInstallPrompt) return;
           deferredInstallPrompt.prompt();
-          await deferredInstallPrompt.userChoice;
+          const choice = await deferredInstallPrompt.userChoice;
           deferredInstallPrompt = null;
-          document.getElementById('installAppBtn').classList.add('hidden');
+          if (choice && choice.outcome === 'accepted') {
+            document.getElementById('installAppModal').classList.add('hidden');
+          } else {
+            updateInstallModalContent();
+          }
         });
+
+        document.getElementById('dismissInstallModalBtn').addEventListener('click', () => {
+          document.getElementById('installAppModal').classList.add('hidden');
+        });
+        document.getElementById('installAppModal').addEventListener('click', (e) => {
+          if (e.target.id === 'installAppModal') document.getElementById('installAppModal').classList.add('hidden');
+        });
+
+        if (requestedInstallPrompt && !isRunningStandalone()) {
+          setTimeout(openInstallAppModal, 450);
+        }
 
         // Onboarding Form
         document.getElementById('onboardColorRow').addEventListener('click', (e) => {
@@ -3036,10 +3767,25 @@
           document.getElementById('searchInput').value = '';
           renderApp();
         });
-        document.getElementById('friendFilterSelect').addEventListener('change', (e) => {
-          filterFriend = e.target.value;
+        document.getElementById('friendFilterBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          document.getElementById('calendarPopover').classList.add('hidden');
+          document.getElementById('friendFilterPopover').classList.toggle('hidden');
+        });
+        document.getElementById('friendFilterList').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-pick-friend-filter]');
+          if (!btn) return;
+          filterFriend = btn.getAttribute('data-pick-friend-filter');
+          document.getElementById('friendFilterPopover').classList.add('hidden');
           renderApp();
         });
+        document.addEventListener('click', (e) => {
+          const wrap = document.getElementById('friendFilterWrapper');
+          if (wrap && !wrap.contains(e.target)) {
+            document.getElementById('friendFilterPopover').classList.add('hidden');
+          }
+        });
+        document.addEventListener('click', maybeAutoEnableNotifications, { once: true });
         const calPopover = document.getElementById('calendarPopover');
         document.getElementById('dateFilterBtn').addEventListener('click', (e) => {
           e.stopPropagation();
@@ -3075,13 +3821,31 @@
           }
           renderCalendarHeatmap();
         });
-        document.getElementById('calMonthSelect').addEventListener('change', (e) => {
-          calViewMonth = Number(e.target.value);
+        document.getElementById('calMonthSelect').addEventListener('click', (e) => {
+          e.stopPropagation();
+          activeCalSubMode = activeCalSubMode === 'month' ? null : 'month';
           renderCalendarHeatmap();
         });
-        document.getElementById('calYearSelect').addEventListener('change', (e) => {
-          calViewYear = Number(e.target.value);
+        document.getElementById('calYearSelect').addEventListener('click', (e) => {
+          e.stopPropagation();
+          activeCalSubMode = activeCalSubMode === 'year' ? null : 'year';
           renderCalendarHeatmap();
+        });
+        document.getElementById('calSubPicker').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const mBtn = e.target.closest('[data-cal-pick-month]');
+          if (mBtn) {
+            calViewMonth = Number(mBtn.getAttribute('data-cal-pick-month'));
+            activeCalSubMode = null;
+            renderCalendarHeatmap();
+            return;
+          }
+          const yBtn = e.target.closest('[data-cal-pick-year]');
+          if (yBtn) {
+            calViewYear = Number(yBtn.getAttribute('data-cal-pick-year'));
+            activeCalSubMode = null;
+            renderCalendarHeatmap();
+          }
         });
         document.getElementById('calDaysGrid').addEventListener('click', (e) => {
           const btn = e.target.closest('[data-cal-date]');
@@ -3140,13 +3904,31 @@
           }
           renderEntryDateHeatmap();
         });
-        document.getElementById('entryCalMonthSelect').addEventListener('change', (e) => {
-          entryCalViewMonth = Number(e.target.value);
+        document.getElementById('entryCalMonthSelect').addEventListener('click', (e) => {
+          e.stopPropagation();
+          activeEntryCalSubMode = activeEntryCalSubMode === 'month' ? null : 'month';
           renderEntryDateHeatmap();
         });
-        document.getElementById('entryCalYearSelect').addEventListener('change', (e) => {
-          entryCalViewYear = Math.max(1900, Math.min(2100, Number(e.target.value)));
+        document.getElementById('entryCalYearSelect').addEventListener('click', (e) => {
+          e.stopPropagation();
+          activeEntryCalSubMode = activeEntryCalSubMode === 'year' ? null : 'year';
           renderEntryDateHeatmap();
+        });
+        document.getElementById('entryCalSubPicker').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const mBtn = e.target.closest('[data-entry-cal-pick-month]');
+          if (mBtn) {
+            entryCalViewMonth = Number(mBtn.getAttribute('data-entry-cal-pick-month'));
+            activeEntryCalSubMode = null;
+            renderEntryDateHeatmap();
+            return;
+          }
+          const yBtn = e.target.closest('[data-entry-cal-pick-year]');
+          if (yBtn) {
+            entryCalViewYear = Number(yBtn.getAttribute('data-entry-cal-pick-year'));
+            activeEntryCalSubMode = null;
+            renderEntryDateHeatmap();
+          }
         });
         document.getElementById('entryCalDaysGrid').addEventListener('click', (e) => {
           const btn = e.target.closest('[data-entry-cal-date]');
@@ -3186,6 +3968,7 @@
 
         // New Entry & Sync triggers
         document.getElementById('openNewEntryBtn').addEventListener('click', () => openEntryModal(null));
+        document.getElementById('mobileNewEntryFab').addEventListener('click', () => openEntryModal(null));
         document.getElementById('emptyNewEntryBtn').addEventListener('click', () => openEntryModal(null));
         document.getElementById('emptySyncBtn').addEventListener('click', openSyncModal);
         document.getElementById('closeEntryModalBtn').addEventListener('click', closeEntryModal);
@@ -3397,17 +4180,28 @@
             return;
           }
 
-          const likeBtn = e.target.closest('[data-toggle-like]');
-          if (likeBtn) {
+          const pickReactBtn = e.target.closest('[data-pick-reaction]');
+          if (pickReactBtn) {
+            e.stopPropagation();
             if (!ensureProfile()) return;
-            const entry = state.entries.find(x => x.id === likeBtn.getAttribute('data-toggle-like'));
-            if (!entry) return;
-            if (!Array.isArray(entry.likes)) entry.likes = [];
-            const idx = entry.likes.indexOf(state.currentFriendId);
-            if (idx >= 0) entry.likes.splice(idx, 1);
-            else entry.likes.push(state.currentFriendId);
-            entry.updatedAt = Date.now();
-            saveState(true);
+            const entry = state.entries.find(x => x.id === pickReactBtn.getAttribute('data-pick-reaction'));
+            const emoji = pickReactBtn.getAttribute('data-emoji');
+            if (entry) {
+              setEntryReaction(entry, state.currentFriendId, emoji);
+              entry.updatedAt = Date.now();
+              openReactionPickerEntryId = null;
+              saveState(true);
+              renderApp();
+            }
+            return;
+          }
+
+          const toggleReactPickerBtn = e.target.closest('[data-toggle-reaction-picker]');
+          if (toggleReactPickerBtn) {
+            e.stopPropagation();
+            if (!ensureProfile()) return;
+            const eid = toggleReactPickerBtn.getAttribute('data-toggle-reaction-picker');
+            openReactionPickerEntryId = openReactionPickerEntryId === eid ? null : eid;
             renderApp();
             return;
           }
@@ -3782,14 +4576,92 @@
           renderEditNotifications();
         });
 
+        document.getElementById('toggleDeviceNotifBtn').addEventListener('click', async (e) => {
+          e.stopPropagation();
+          if (typeof Notification === 'undefined') {
+            showToast('Browser notifications are not supported on this device.', 'error');
+            return;
+          }
+          if (isDeviceNotifPrefOn() && Notification.permission === 'granted') {
+            localStorage.setItem(DEVICE_NOTIFS_KEY, '0');
+            updateDeviceNotifButtonUI();
+            showToast('Device notifications turned off.');
+            return;
+          }
+          const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+          if (perm === 'granted') {
+            localStorage.setItem(DEVICE_NOTIFS_KEY, '1');
+            updateDeviceNotifButtonUI();
+            showToast('Device notifications enabled!', 'success');
+          } else {
+            showToast('Notification permission was blocked in browser settings.', 'error');
+          }
+        });
+
         document.getElementById('editNotifList').addEventListener('click', (e) => {
           const notifItem = e.target.closest('[data-open-notif-entry]');
           if (!notifItem) return;
           const entryId = notifItem.getAttribute('data-open-notif-entry');
+          const kind = notifItem.getAttribute('data-notif-kind');
           localStorage.setItem(LAST_SEEN_EDIT_KEY, String(Date.now()));
           document.getElementById('editNotifPopover').classList.add('hidden');
           renderEditNotifications();
-          openEditHistoryModal(entryId);
+          if (kind === 'edit') {
+            openEditHistoryModal(entryId);
+          } else if (kind === 'reaction') {
+            openActivityModal(entryId);
+          } else {
+            expandedComments[entryId] = true;
+            viewMode = 'timeline';
+            filterDate = '';
+            filterFriend = 'all';
+            renderApp();
+          }
+        });
+
+        // Dark Mode Toggle
+        document.getElementById('toggleDarkModeBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+          applyTheme(next);
+        });
+
+        // Yearbook & Backup Modal
+        document.getElementById('openYearbookBtn').addEventListener('click', () => {
+          document.getElementById('friendDropdown').classList.add('hidden');
+          openYearbookModal();
+        });
+        document.getElementById('closeExportModalBtn').addEventListener('click', () => {
+          document.getElementById('exportModal').classList.add('hidden');
+        });
+        document.getElementById('exportModal').addEventListener('click', (e) => {
+          if (e.target.id === 'exportModal') document.getElementById('exportModal').classList.add('hidden');
+        });
+        document.getElementById('yearbookScopeBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          document.getElementById('yearbookScopePopover').classList.toggle('hidden');
+        });
+        document.getElementById('yearbookScopePopover').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-pick-yb-scope]');
+          if (!btn) return;
+          document.getElementById('yearbookScopeSelect').value = btn.getAttribute('data-pick-yb-scope');
+          document.getElementById('yearbookScopeLabel').textContent = btn.getAttribute('data-yb-label');
+          document.getElementById('yearbookScopePopover').classList.add('hidden');
+        });
+        document.getElementById('generateYearbookBtn').addEventListener('click', openPrintableYearbook);
+        document.getElementById('yearbookExportJsonBtn').addEventListener('click', () => {
+          document.getElementById('exportJsonBtn').click();
+        });
+        document.getElementById('yearbookImportJsonBtn').addEventListener('click', () => {
+          document.getElementById('exportModal').classList.add('hidden');
+          document.getElementById('importJsonInput').click();
+        });
+
+        document.addEventListener('click', (e) => {
+          if (openReactionPickerEntryId && !e.target.closest('[data-reaction-wrap]')) {
+            openReactionPickerEntryId = null;
+            renderApp();
+          }
         });
 
         document.addEventListener('click', (e) => {
@@ -3855,15 +4727,16 @@
               showToast('Memory deleted for everyone');
             } else if (type === 'entry_like') {
               const entry = state.entries.find(x => x.id === entryId);
-              if (entry && entry.authorId === state.currentFriendId && Array.isArray(entry.likes)) {
-                entry.likes = entry.likes.filter(fid => fid !== friendId);
+              if (entry && entry.authorId === state.currentFriendId) {
+                if (Array.isArray(entry.likes)) entry.likes = entry.likes.filter(fid => fid !== friendId);
+                if (entry.reactions && typeof entry.reactions === 'object') delete entry.reactions[friendId];
                 entry.updatedAt = Date.now();
                 saveState(true);
                 renderApp();
                 if (reopenActivity && !document.getElementById('activityModal').classList.contains('hidden')) {
                   openActivityModal(entryId);
                 }
-                showToast('Like removed');
+                showToast('Reaction removed');
               }
             } else if (type === 'comment') {
               const entry = state.entries.find(x => x.id === entryId);
@@ -3899,6 +4772,7 @@
         document.getElementById('openSyncBtn').addEventListener('click', openSyncModal);
         document.getElementById('closeSyncModalBtn').addEventListener('click', () => {
           document.getElementById('syncModal').classList.add('hidden');
+            document.getElementById('exportModal').classList.add('hidden');
         });
         document.getElementById('syncConfigForm').addEventListener('submit', async (e) => {
           e.preventDefault();
@@ -3914,11 +4788,8 @@
           startSyncPolling();
           showToast('Connecting to live diary...', 'info');
         });
-        document.getElementById('copyInviteLinkBtn').addEventListener('click', async () => {
-          const base = window.location.origin + window.location.pathname;
-          const inviteUrl = `${base}?db=${encodeURIComponent(state.syncConfig.dbUrl)}&room=${encodeURIComponent(state.syncConfig.roomCode)}`;
-          await copyTextToClipboard(inviteUrl);
-          showToast('Invite link copied! Share it with your friends.', 'success');
+        document.getElementById('copyInviteLinkBtn').addEventListener('click', () => {
+          shareOrCopyInstallLink();
         });
         document.getElementById('manualSyncNowBtn').addEventListener('click', async () => {
           await pullFromCloud(false);
@@ -4031,6 +4902,7 @@
       }
 
       // Initialize
+      applyTheme(localStorage.getItem(THEME_STORAGE_KEY) || 'light');
       bindEvents();
       renderApp();
       if (state.syncConfig.enabled) {
@@ -4040,13 +4912,6 @@
         openOnboardingModal();
       }
     })();
-  </script>
-  <script>
-    if ('serviceWorker' in navigator && location.protocol === 'https:') {
-      window.addEventListener('load', function () {
-        navigator.serviceWorker.register('./sw.js').catch(function () {});
-      });
-    }
   </script>
 </body>
 </html>
