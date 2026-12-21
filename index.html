@@ -9,6 +9,17 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Our Circle" />
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('our_circle_theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute('content', '#161311');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <title>Our Circle — Shared Friends Diary</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -83,6 +94,7 @@
       --ink-muted: #A99E94;
       color-scheme: dark;
     }
+    html.dark { background-color: #161311 !important; color-scheme: dark; }
     html.dark body { background-color: #161311 !important; color: #F3EDE6 !important; }
     html.dark header { background-color: rgba(22, 19, 17, 0.92) !important; border-color: #362F2A !important; }
     html.dark .diary-card,
@@ -1113,8 +1125,18 @@
         return state.friends.find(f => f.id === id) || { id: 'unknown', name: 'Friend', color: '#8A7F76' };
       }
 
-      const REACTION_EMOJIS = ['❤️', '😂', '🔥', '😭', '🎉'];
-      let openReactionPickerEntryId = null;
+      const REACTION_EMOJIS = ['❤️', '😂', '🔥', '😭', '🎉', '😍', '😮', '👏', '🥹', '💯', '🙏', '💀'];
+      let openReactionPickerKey = null;
+
+      function renderReactionTrayHtml(dataAttrs, myEmoji) {
+        return `
+          <div class="absolute left-0 bottom-full mb-2 z-30 bg-white border border-[#E9E2D7] rounded-2xl shadow-xl p-1.5 grid grid-cols-6 gap-1 w-max max-w-[calc(100vw-2.5rem)] animate-fade-up">
+            ${REACTION_EMOJIS.map(em => `
+              <button type="button" ${dataAttrs} data-emoji="${em}" class="w-8 h-8 rounded-full flex items-center justify-center text-base hover:scale-125 active:scale-95 transition-transform ${myEmoji === em ? 'bg-[#FAF7F2] ring-2 ring-inset ring-[#C86D51]' : 'hover:bg-[#FAF7F2]'}">${em}</button>
+            `).join('')}
+          </div>
+        `;
+      }
 
       function getValidLikes(likesArr) {
         if (!Array.isArray(likesArr)) return [];
@@ -1185,6 +1207,14 @@
           }
           if (Array.isArray(entry.comments)) {
             entry.comments.forEach(c => {
+              if (c.reactions && typeof c.reactions === 'object') {
+                Object.keys(c.reactions).forEach(fid => {
+                  if (deletedMap[fid] || !activeIds.has(fid)) {
+                    delete c.reactions[fid];
+                    scrubbed = true;
+                  }
+                });
+              }
               if (Array.isArray(c.likes)) {
                 const clean = c.likes.filter(fid => !deletedMap[fid] && activeIds.has(fid));
                 if (clean.length !== c.likes.length) {
@@ -1194,6 +1224,14 @@
               }
               if (Array.isArray(c.replies)) {
                 c.replies.forEach(r => {
+                  if (r.reactions && typeof r.reactions === 'object') {
+                    Object.keys(r.reactions).forEach(fid => {
+                      if (deletedMap[fid] || !activeIds.has(fid)) {
+                        delete r.reactions[fid];
+                        scrubbed = true;
+                      }
+                    });
+                  }
                   if (Array.isArray(r.likes)) {
                     const clean = r.likes.filter(fid => !deletedMap[fid] && activeIds.has(fid));
                     if (clean.length !== r.likes.length) {
@@ -1550,7 +1588,7 @@
         const myReactionObj = state.currentFriendId ? reactions.find(r => r.friendId === state.currentFriendId) : null;
         const myEmoji = myReactionObj ? myReactionObj.emoji : '';
         const uniqueEmojis = Array.from(new Set(reactions.map(r => r.emoji))).slice(0, 3);
-        const pickerOpen = openReactionPickerEntryId === entry.id;
+        const pickerOpen = openReactionPickerKey === ('entry:' + entry.id);
         const comments = Array.isArray(entry.comments) ? entry.comments : [];
         const photos = Array.isArray(entry.photos) ? entry.photos : [];
         const commentsOpen = Boolean(expandedComments[entry.id]);
@@ -1594,8 +1632,12 @@
                 ${comments.map(c => {
                   const cAuthor = getFriend(c.authorId);
                   const isMyComment = state.currentFriendId && c.authorId === state.currentFriendId;
-                  const cLikes = getValidLikes(c.likes);
-                  const cLikedByMe = state.currentFriendId ? cLikes.includes(state.currentFriendId) : false;
+                  const cReactions = getValidReactions(c);
+                  const cMyReaction = state.currentFriendId ? cReactions.find(rx => rx.friendId === state.currentFriendId) : null;
+                  const cMyEmoji = cMyReaction ? cMyReaction.emoji : null;
+                  const cUniqueEmojis = Array.from(new Set(cReactions.map(rx => rx.emoji))).slice(0, 3);
+                  const cPickerKey = 'comment:' + entry.id + ':' + c.id;
+                  const cPickerOpen = openReactionPickerKey === cPickerKey;
                   const cReplies = Array.isArray(c.replies) ? c.replies : [];
                   const isEditingThis = editingTarget && editingTarget.type === 'comment' && editingTarget.entryId === entry.id && editingTarget.commentId === c.id;
                   const isReplyingHere = replyingTo && replyingTo.entryId === entry.id && replyingTo.commentId === c.id;
@@ -1625,10 +1667,17 @@
                           ` : `
                             <p class="text-sm text-[#3F3833] mt-0.5 break-words">${escapeHtml(c.text)}</p>
                             <div class="mt-2 flex items-center gap-2 flex-wrap text-[11px] font-medium text-[#6E655E]">
-                              <button type="button" data-like-comment="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border transition-colors ${cLikedByMe ? 'bg-rose-50 text-rose-600 border-rose-200' : 'bg-white text-[#6E655E] border-[#E9E2D7] hover:text-rose-600'}">
-                                <i data-lucide="heart" class="w-3 h-3 ${cLikedByMe ? 'fill-rose-500 text-rose-500' : ''}"></i>
-                                <span>${cLikes.length}</span>
-                              </button>
+                              <div class="relative" data-reaction-wrap="1">
+                                <button type="button" data-toggle-comment-reaction-picker="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border transition-colors ${cMyEmoji ? 'bg-rose-50 text-rose-600 border-rose-200' : 'bg-white text-[#6E655E] border-[#E9E2D7] hover:text-rose-600'}">
+                                  ${cMyEmoji
+                                    ? `<span class="text-xs leading-none">${cMyEmoji}</span>`
+                                    : (cUniqueEmojis.length
+                                        ? `<span class="text-[11px] leading-none">${cUniqueEmojis.join('')}</span>`
+                                        : `<i data-lucide="heart" class="w-3 h-3"></i>`)}
+                                  <span>${cReactions.length}</span>
+                                </button>
+                                ${cPickerOpen ? renderReactionTrayHtml(`data-pick-comment-reaction="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}"`, cMyEmoji) : ''}
+                              </div>
                               <button type="button" data-toggle-replies="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}" data-mention-name="${escapeHtml(cAuthor.name)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border transition-colors ${repliesVisible ? 'bg-[#FAF4F1] text-[#C86D51] border-[#E6C5B9]' : 'bg-white text-[#6E655E] border-[#E9E2D7] hover:text-[#292421]'}">
                                 <i data-lucide="message-circle" class="w-3 h-3"></i>
                                 <span>${cReplies.length} ${cReplies.length === 1 ? 'reply' : 'replies'}</span>
@@ -1640,17 +1689,17 @@
                                 <button type="button" data-delete-comment="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}" class="hover:text-red-600 transition-colors">Delete</button>
                               ` : ''}
                             </div>
-                            ${(cLikes.length > 0 || cReplies.length > 0) ? `
+                            ${(cReactions.length > 0 || cReplies.length > 0) ? `
                               <button type="button" data-open-comment-activity="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}" class="mt-1.5 flex items-center gap-2 flex-wrap text-left text-[11px] text-[#6E655E] hover:text-[#292421] transition-colors">
-                                ${cLikes.length > 0 ? `
+                                ${cReactions.length > 0 ? `
                                   <span class="inline-flex items-center gap-1">
                                     <span class="flex -space-x-1">
-                                      ${cLikes.slice(0, 3).map(fid => {
-                                        const lf = getFriend(fid);
+                                      ${cReactions.slice(0, 3).map(rx => {
+                                        const lf = getFriend(rx.friendId);
                                         return `<span class="w-3.5 h-3.5 rounded-full text-white text-[7px] font-semibold flex items-center justify-center ring-1 ring-white" style="background:${escapeHtml(lf.color)}">${escapeHtml(getInitials(lf.name))}</span>`;
                                       }).join('')}
                                     </span>
-                                    <span>Liked by <strong class="font-medium text-[#3F3833]">${cLikes.map(fid => escapeHtml(getFriend(fid).name)).join(', ')}</strong></span>
+                                    <span>${cUniqueEmojis.join('')} Reacted by <strong class="font-medium text-[#3F3833]">${cReactions.map(rx => escapeHtml(getFriend(rx.friendId).name)).join(', ')}</strong></span>
                                   </span>
                                 ` : ''}
                                 ${cReplies.length > 0 ? `
@@ -1667,8 +1716,12 @@
                           ${cReplies.map(r => {
                             const rAuthor = getFriend(r.authorId);
                             const isMyReply = state.currentFriendId && r.authorId === state.currentFriendId;
-                            const rLikes = getValidLikes(r.likes);
-                            const rLikedByMe = state.currentFriendId ? rLikes.includes(state.currentFriendId) : false;
+                            const rReactions = getValidReactions(r);
+                            const rMyReaction = state.currentFriendId ? rReactions.find(rx => rx.friendId === state.currentFriendId) : null;
+                            const rMyEmoji = rMyReaction ? rMyReaction.emoji : null;
+                            const rUniqueEmojis = Array.from(new Set(rReactions.map(rx => rx.emoji))).slice(0, 3);
+                            const rPickerKey = 'reply:' + entry.id + ':' + c.id + ':' + r.id;
+                            const rPickerOpen = openReactionPickerKey === rPickerKey;
                             const isEditingReply = editingTarget && editingTarget.type === 'reply' && editingTarget.entryId === entry.id && editingTarget.commentId === c.id && editingTarget.replyId === r.id;
                             return `
                               <div class="flex items-start gap-2 bg-[#FAF7F2]/80 border border-[#EFE9DF] rounded-2xl px-3 py-2">
@@ -1692,10 +1745,17 @@
                                   ` : `
                                     <p class="text-xs sm:text-sm text-[#3F3833] mt-0.5 break-words">${escapeHtml(r.text)}</p>
                                     <div class="mt-2 flex items-center gap-2 flex-wrap text-[11px] font-medium text-[#6E655E]">
-                                      <button type="button" data-like-reply="${escapeHtml(r.id)}" data-comment-id="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border transition-colors ${rLikedByMe ? 'bg-rose-50 text-rose-600 border-rose-200' : 'bg-white text-[#6E655E] border-[#E9E2D7] hover:text-rose-600'}">
-                                        <i data-lucide="heart" class="w-3 h-3 ${rLikedByMe ? 'fill-rose-500 text-rose-500' : ''}"></i>
-                                        <span>${rLikes.length}</span>
-                                      </button>
+                                      <div class="relative" data-reaction-wrap="1">
+                                        <button type="button" data-toggle-reply-reaction-picker="${escapeHtml(r.id)}" data-comment-id="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border transition-colors ${rMyEmoji ? 'bg-rose-50 text-rose-600 border-rose-200' : 'bg-white text-[#6E655E] border-[#E9E2D7] hover:text-rose-600'}">
+                                          ${rMyEmoji
+                                            ? `<span class="text-xs leading-none">${rMyEmoji}</span>`
+                                            : (rUniqueEmojis.length
+                                                ? `<span class="text-[11px] leading-none">${rUniqueEmojis.join('')}</span>`
+                                                : `<i data-lucide="heart" class="w-3 h-3"></i>`)}
+                                          <span>${rReactions.length}</span>
+                                        </button>
+                                        ${rPickerOpen ? renderReactionTrayHtml(`data-pick-reply-reaction="${escapeHtml(r.id)}" data-comment-id="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}"`, rMyEmoji) : ''}
+                                      </div>
                                       <button type="button" data-start-reply="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}" data-reply-to-id="${escapeHtml(r.id)}" data-mention-name="${escapeHtml(rAuthor.name)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border bg-white text-[#6E655E] border-[#E9E2D7] hover:text-[#292421] transition-colors">
                                         <i data-lucide="message-circle" class="w-3 h-3"></i>
                                         <span>${cReplies.filter(sr => sr.replyToReplyId === r.id).length} ${cReplies.filter(sr => sr.replyToReplyId === r.id).length === 1 ? 'reply' : 'replies'}</span>
@@ -1709,18 +1769,18 @@
                                     </div>
                                     ${(() => {
                                       const subReplies = cReplies.filter(sr => sr.replyToReplyId === r.id);
-                                      if (!rLikes.length && !subReplies.length) return '';
+                                      if (!rReactions.length && !subReplies.length) return '';
                                       return `
                                         <button type="button" data-open-reply-activity="${escapeHtml(r.id)}" data-comment-id="${escapeHtml(c.id)}" data-entry-id="${escapeHtml(entry.id)}" class="mt-1.5 flex items-center gap-2 flex-wrap text-left text-[11px] text-[#6E655E] hover:text-[#292421] transition-colors">
-                                          ${rLikes.length > 0 ? `
+                                          ${rReactions.length > 0 ? `
                                             <span class="inline-flex items-center gap-1">
                                               <span class="flex -space-x-1">
-                                                ${rLikes.slice(0, 3).map(fid => {
-                                                  const lf = getFriend(fid);
+                                                ${rReactions.slice(0, 3).map(rx => {
+                                                  const lf = getFriend(rx.friendId);
                                                   return `<span class="w-3.5 h-3.5 rounded-full text-white text-[7px] font-semibold flex items-center justify-center ring-1 ring-white" style="background:${escapeHtml(lf.color)}">${escapeHtml(getInitials(lf.name))}</span>`;
                                                 }).join('')}
                                               </span>
-                                              <span>Liked by <strong class="font-medium text-[#3F3833]">${rLikes.map(fid => escapeHtml(getFriend(fid).name)).join(', ')}</strong></span>
+                                              <span>${rUniqueEmojis.join('')} Reacted by <strong class="font-medium text-[#3F3833]">${rReactions.map(rx => escapeHtml(getFriend(rx.friendId).name)).join(', ')}</strong></span>
                                             </span>
                                           ` : ''}
                                           ${subReplies.length > 0 ? `
@@ -1818,13 +1878,7 @@
                             : `<i data-lucide="heart" class="w-3.5 h-3.5"></i>`)}
                       <span>${reactions.length}</span>
                     </button>
-                    ${pickerOpen ? `
-                    <div class="absolute left-0 bottom-full mb-2 z-30 bg-white border border-[#E9E2D7] rounded-full shadow-xl px-2 py-1.5 flex items-center gap-1 animate-fade-up">
-                      ${REACTION_EMOJIS.map(em => `
-                        <button type="button" data-pick-reaction="${escapeHtml(entry.id)}" data-emoji="${em}" class="w-8 h-8 rounded-full flex items-center justify-center text-base hover:scale-125 active:scale-95 transition-transform ${myEmoji === em ? 'bg-[#FAF7F2] ring-2 ring-[#C86D51]' : 'hover:bg-[#FAF7F2]'}">${em}</button>
-                      `).join('')}
-                    </div>
-                    ` : ''}
+                    ${pickerOpen ? renderReactionTrayHtml(`data-pick-reaction="${escapeHtml(entry.id)}"`, myEmoji) : ''}
                   </div>
 
                   <button type="button" data-toggle-comments="${escapeHtml(entry.id)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[#FAF7F2] text-[#6E655E] hover:text-[#292421] transition-colors">
@@ -2083,6 +2137,8 @@
       let editorBrushSize = 6;
       let editorCropRect = null; // { x, y, w, h } in canvas pixels
       let editorCropAspect = null;
+      let editorCropDragMode = null; // 'nw'|'ne'|'sw'|'se'|'n'|'s'|'w'|'e'|'move'
+      let editorCropInitial = null;
       let editorIsDragging = false;
       let editorDragStart = null;
       let editorActiveStroke = null;
@@ -2115,16 +2171,15 @@
         document.getElementById('editorOptText').classList.toggle('hidden', tool !== 'text');
         document.getElementById('editorOptSticker').classList.toggle('hidden', tool !== 'sticker');
         if (tool === 'crop' && !editorCropRect && editorCanvas.width > 0) {
-          const padX = Math.round(editorCanvas.width * 0.1);
-          const padY = Math.round(editorCanvas.height * 0.1);
           editorCropRect = {
-            x: padX,
-            y: padY,
-            w: editorCanvas.width - padX * 2,
-            h: editorCanvas.height - padY * 2
+            x: 0,
+            y: 0,
+            w: editorCanvas.width,
+            h: editorCanvas.height
           };
         } else if (tool !== 'crop') {
           editorCropRect = null;
+          editorCanvas.style.cursor = tool === 'draw' ? 'crosshair' : 'default';
         }
         renderEditorCanvas();
       }
@@ -2197,19 +2252,87 @@
           editorCtx.restore();
         });
 
-        // Draw crop overlay
+        // Draw native sliding-lines crop overlay (dimmed outside + 3x3 grid + 4 L-corners + 4 edge bars)
         if (includeCropOverlay && editorTool === 'crop' && editorCropRect) {
           const r = editorCropRect;
+          const rect = editorCanvas.getBoundingClientRect();
+          const cssScale = rect.width > 0 ? (w / rect.width) : Math.max(1, w / 360);
+          const borderW = Math.max(1.5, 1.5 * cssScale);
+          const handleW = Math.max(4, 4.5 * cssScale);
+          const cornerLen = Math.min(r.w * 0.28, r.h * 0.28, Math.max(18, 22 * cssScale));
+          const edgeLen = Math.min(r.w * 0.25, r.h * 0.25, Math.max(22, 28 * cssScale));
+          const inset = handleW / 2;
+
           editorCtx.save();
-          editorCtx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+          // Dimmed exterior
+          editorCtx.fillStyle = 'rgba(0, 0, 0, 0.58)';
           editorCtx.fillRect(0, 0, w, r.y);
           editorCtx.fillRect(0, r.y + r.h, w, h - (r.y + r.h));
           editorCtx.fillRect(0, r.y, r.x, r.h);
           editorCtx.fillRect(r.x + r.w, r.y, w - (r.x + r.w), r.h);
+
+          // Rule-of-thirds subtle grid lines
+          editorCtx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+          editorCtx.lineWidth = Math.max(1, 1 * cssScale);
+          editorCtx.beginPath();
+          editorCtx.moveTo(r.x + r.w / 3, r.y);
+          editorCtx.lineTo(r.x + r.w / 3, r.y + r.h);
+          editorCtx.moveTo(r.x + (r.w * 2) / 3, r.y);
+          editorCtx.lineTo(r.x + (r.w * 2) / 3, r.y + r.h);
+          editorCtx.moveTo(r.x, r.y + r.h / 3);
+          editorCtx.lineTo(r.x + r.w, r.y + r.h / 3);
+          editorCtx.moveTo(r.x, r.y + (r.h * 2) / 3);
+          editorCtx.lineTo(r.x + r.w, r.y + (r.h * 2) / 3);
+          editorCtx.stroke();
+
+          // Crisp white outer crop border
+          editorCtx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+          editorCtx.lineWidth = borderW;
+          editorCtx.strokeRect(r.x + borderW / 2, r.y + borderW / 2, Math.max(0, r.w - borderW), Math.max(0, r.h - borderW));
+
+          // Thick white corner L-brackets & centered edge sliding bars (aligned cleanly inside bounds)
           editorCtx.strokeStyle = '#FFFFFF';
-          editorCtx.lineWidth = Math.max(2, w / 300);
-          editorCtx.setLineDash([8, 6]);
-          editorCtx.strokeRect(r.x, r.y, r.w, r.h);
+          editorCtx.lineWidth = handleW;
+          editorCtx.lineCap = 'round';
+          editorCtx.lineJoin = 'round';
+          const x1 = r.x + inset;
+          const y1 = r.y + inset;
+          const x2 = r.x + r.w - inset;
+          const y2 = r.y + r.h - inset;
+          const midX = r.x + r.w / 2;
+          const midY = r.y + r.h / 2;
+
+          editorCtx.beginPath();
+          // Top-left corner
+          editorCtx.moveTo(x1, y1 + cornerLen);
+          editorCtx.lineTo(x1, y1);
+          editorCtx.lineTo(x1 + cornerLen, y1);
+          // Top-right corner
+          editorCtx.moveTo(x2 - cornerLen, y1);
+          editorCtx.lineTo(x2, y1);
+          editorCtx.lineTo(x2, y1 + cornerLen);
+          // Bottom-left corner
+          editorCtx.moveTo(x1, y2 - cornerLen);
+          editorCtx.lineTo(x1, y2);
+          editorCtx.lineTo(x1 + cornerLen, y2);
+          // Bottom-right corner
+          editorCtx.moveTo(x2 - cornerLen, y2);
+          editorCtx.lineTo(x2, y2);
+          editorCtx.lineTo(x2, y2 - cornerLen);
+
+          // Top edge bar
+          editorCtx.moveTo(midX - edgeLen / 2, y1);
+          editorCtx.lineTo(midX + edgeLen / 2, y1);
+          // Bottom edge bar
+          editorCtx.moveTo(midX - edgeLen / 2, y2);
+          editorCtx.lineTo(midX + edgeLen / 2, y2);
+          // Left edge bar
+          editorCtx.moveTo(x1, midY - edgeLen / 2);
+          editorCtx.lineTo(x1, midY + edgeLen / 2);
+          // Right edge bar
+          editorCtx.moveTo(x2, midY - edgeLen / 2);
+          editorCtx.lineTo(x2, midY + edgeLen / 2);
+          editorCtx.stroke();
           editorCtx.restore();
         }
       }
@@ -2268,10 +2391,48 @@
         editorPhotoIndex = -1;
       }
 
-      // Pointer handlers for Crop, Draw, and Overlay dragging
+      function getCropHitZone(pt) {
+        if (!editorCropRect) return null;
+        const r = editorCropRect;
+        const rect = editorCanvas.getBoundingClientRect();
+        const cssScale = rect.width > 0 ? (editorCanvas.width / rect.width) : 1;
+        const hitR = Math.max(24, 30 * cssScale);
+
+        const nearLeft = Math.abs(pt.x - r.x) <= hitR;
+        const nearRight = Math.abs(pt.x - (r.x + r.w)) <= hitR;
+        const nearTop = Math.abs(pt.y - r.y) <= hitR;
+        const nearBottom = Math.abs(pt.y - (r.y + r.h)) <= hitR;
+        const inX = pt.x >= r.x - hitR && pt.x <= r.x + r.w + hitR;
+        const inY = pt.y >= r.y - hitR && pt.y <= r.y + r.h + hitR;
+
+        if (nearLeft && nearTop) return 'nw';
+        if (nearRight && nearTop) return 'ne';
+        if (nearLeft && nearBottom) return 'sw';
+        if (nearRight && nearBottom) return 'se';
+        if (nearTop && inX) return 'n';
+        if (nearBottom && inX) return 's';
+        if (nearLeft && inY) return 'w';
+        if (nearRight && inY) return 'e';
+        if (pt.x > r.x && pt.x < r.x + r.w && pt.y > r.y && pt.y < r.y + r.h) return 'move';
+        return null;
+      }
+
+      function getCropCursor(zone) {
+        if (zone === 'nw' || zone === 'se') return 'nwse-resize';
+        if (zone === 'ne' || zone === 'sw') return 'nesw-resize';
+        if (zone === 'n' || zone === 's') return 'ns-resize';
+        if (zone === 'w' || zone === 'e') return 'ew-resize';
+        if (zone === 'move') return 'move';
+        return 'default';
+      }
+
+      // Pointer handlers for Crop (sliding lines), Draw, and Overlay dragging
       function handleEditorDown(e) {
         if (!editorBaseImg) return;
         e.preventDefault();
+        if (editorCanvas.setPointerCapture && e.pointerId !== undefined) {
+          try { editorCanvas.setPointerCapture(e.pointerId); } catch (err) {}
+        }
         const pt = getCanvasCoords(e);
         editorIsDragging = true;
 
@@ -2282,8 +2443,12 @@
           editorStrokes.push(editorActiveStroke);
           renderEditorCanvas();
         } else if (editorTool === 'crop') {
+          if (!editorCropRect) {
+            editorCropRect = { x: 0, y: 0, w: editorCanvas.width, h: editorCanvas.height };
+          }
+          editorCropDragMode = getCropHitZone(pt);
           editorDragStart = pt;
-          editorCropRect = { x: pt.x, y: pt.y, w: 1, h: 1 };
+          editorCropInitial = { ...editorCropRect };
           renderEditorCanvas();
         } else {
           const hit = hitTestOverlay(pt);
@@ -2296,25 +2461,106 @@
       }
 
       function handleEditorMove(e) {
-        if (!editorIsDragging || !editorBaseImg) return;
-        e.preventDefault();
+        if (!editorBaseImg) return;
         const pt = getCanvasCoords(e);
+
+        if (!editorIsDragging) {
+          if (editorTool === 'crop' && editorCropRect) {
+            editorCanvas.style.cursor = getCropCursor(getCropHitZone(pt));
+          }
+          return;
+        }
+        e.preventDefault();
 
         if (editorTool === 'draw' && editorActiveStroke) {
           editorActiveStroke.points.push(pt);
           renderEditorCanvas();
-        } else if (editorTool === 'crop' && editorDragStart) {
-          let x = Math.min(editorDragStart.x, pt.x);
-          let y = Math.min(editorDragStart.y, pt.y);
-          let w = Math.abs(pt.x - editorDragStart.x);
-          let h = Math.abs(pt.y - editorDragStart.y);
-          if (editorCropAspect) {
-            h = w / editorCropAspect;
-            if (y + h > editorCanvas.height) {
-              h = editorCanvas.height - y;
-              w = h * editorCropAspect;
+        } else if (editorTool === 'crop' && editorCropDragMode && editorCropInitial && editorDragStart) {
+          const cw = editorCanvas.width;
+          const ch = editorCanvas.height;
+          const minSize = Math.max(36, Math.min(cw, ch) * 0.08);
+          const init = editorCropInitial;
+          const dx = pt.x - editorDragStart.x;
+          const dy = pt.y - editorDragStart.y;
+          let x = init.x;
+          let y = init.y;
+          let w = init.w;
+          let h = init.h;
+          const mode = editorCropDragMode;
+
+          if (mode === 'move') {
+            x = Math.max(0, Math.min(cw - init.w, init.x + dx));
+            y = Math.max(0, Math.min(ch - init.h, init.y + dy));
+          } else {
+            let left = init.x;
+            let right = init.x + init.w;
+            let top = init.y;
+            let bottom = init.y + init.h;
+
+            if (mode.includes('w')) left = Math.max(0, Math.min(right - minSize, init.x + dx));
+            if (mode.includes('e')) right = Math.min(cw, Math.max(left + minSize, init.x + init.w + dx));
+            if (mode.includes('n')) top = Math.max(0, Math.min(bottom - minSize, init.y + dy));
+            if (mode.includes('s')) bottom = Math.min(ch, Math.max(top + minSize, init.y + init.h + dy));
+
+            w = right - left;
+            h = bottom - top;
+
+            if (editorCropAspect) {
+              const aspect = editorCropAspect;
+              if (mode === 'n' || mode === 's') {
+                w = h * aspect;
+                const cx = init.x + init.w / 2;
+                left = Math.max(0, Math.min(cw - w, cx - w / 2));
+                if (w > cw) {
+                  w = cw;
+                  h = w / aspect;
+                  left = 0;
+                  if (mode === 'n') top = bottom - h;
+                  else bottom = top + h;
+                }
+                right = left + w;
+              } else if (mode === 'w' || mode === 'e') {
+                h = w / aspect;
+                const cy = init.y + init.h / 2;
+                top = Math.max(0, Math.min(ch - h, cy - h / 2));
+                if (h > ch) {
+                  h = ch;
+                  w = h * aspect;
+                  top = 0;
+                  if (mode === 'w') left = right - w;
+                  else right = left + w;
+                }
+                bottom = top + h;
+              } else {
+                // Corner drag with locked aspect
+                h = w / aspect;
+                if (mode.includes('n')) {
+                  top = bottom - h;
+                  if (top < 0) {
+                    top = 0;
+                    h = bottom;
+                    w = h * aspect;
+                    if (mode.includes('w')) left = right - w;
+                    else right = left + w;
+                  }
+                } else {
+                  bottom = top + h;
+                  if (bottom > ch) {
+                    bottom = ch;
+                    h = ch - top;
+                    w = h * aspect;
+                    if (mode.includes('w')) left = right - w;
+                    else right = left + w;
+                  }
+                }
+              }
             }
+            x = Math.max(0, left);
+            y = Math.max(0, top);
+            w = Math.min(cw - x, Math.max(minSize, right - x));
+            h = Math.min(ch - y, Math.max(minSize, bottom - y));
           }
+
           editorCropRect = { x, y, w, h };
           renderEditorCanvas();
         } else if (editorDraggingOverlay) {
@@ -2328,6 +2574,8 @@
         editorIsDragging = false;
         editorActiveStroke = null;
         editorDragStart = null;
+        editorCropDragMode = null;
+        editorCropInitial = null;
         editorDraggingOverlay = null;
       }
 
@@ -2438,8 +2686,8 @@
           const val = btn.getAttribute('data-crop-ratio');
           editorCropAspect = val === 'free' ? null : Number(val);
           if (editorCanvas.width > 0) {
-            let w = editorCanvas.width * 0.8;
-            let h = editorCanvas.height * 0.8;
+            let w = editorCanvas.width;
+            let h = editorCanvas.height;
             if (editorCropAspect) {
               if (w / h > editorCropAspect) w = h * editorCropAspect;
               else h = w / editorCropAspect;
@@ -2464,11 +2712,22 @@
         off.width = Math.round(r.w);
         off.height = Math.round(r.h);
         off.getContext('2d').drawImage(editorCanvas, r.x, r.y, r.w, r.h, 0, 0, off.width, off.height);
-        const croppedUrl = off.toDataURL('image/jpeg', 0.9);
+        const isTrans = editorOriginalSrc.startsWith('data:image/png') || editorOriginalSrc.startsWith('data:image/webp') || editorOriginalSrc.startsWith('data:image/svg');
+        let croppedUrl;
+        if (isTrans) {
+          const webp = off.toDataURL('image/webp', 0.9);
+          croppedUrl = webp.startsWith('data:image/webp') ? webp : off.toDataURL('image/png');
+        } else {
+          croppedUrl = off.toDataURL('image/jpeg', 0.9);
+        }
         editorStrokes = [];
         editorOverlays = [];
         editorCropRect = null;
         loadBaseImage(croppedUrl, () => {
+          if (editorTool === 'crop') {
+            editorCropRect = { x: 0, y: 0, w: editorCanvas.width, h: editorCanvas.height };
+            renderEditorCanvas();
+          }
           showToast('Photo cropped!');
         });
       });
@@ -2886,7 +3145,7 @@
               reg.showNotification(title, {
                 body,
                 icon: './icon-192.png',
-                badge: './icon-192.png',
+                badge: './badge-96.png',
                 tag: 'our-circle-' + Date.now()
               });
             }).catch(() => {
@@ -3292,19 +3551,24 @@
         document.getElementById('activityModal').classList.remove('hidden');
       }
 
-      function openCommentOrReplyActivity(titleText, likes, replies) {
+      function openCommentOrReplyActivity(titleText, reactions, replies) {
         document.getElementById('activityModalSubtitle').textContent = titleText;
 
-        const likesHtml = likes.length
-          ? `<div class="space-y-2">${likes.map(fid => {
+        const likesHtml = reactions.length
+          ? `<div class="space-y-2">${reactions.map(rx => {
+              const fid = typeof rx === 'string' ? rx : rx.friendId;
+              const emoji = typeof rx === 'string' ? '❤️' : (rx.emoji || '❤️');
               const f = getFriend(fid);
               return `
-                <div class="flex items-center gap-2.5">
-                  <span class="w-7 h-7 rounded-full text-white text-xs font-semibold flex items-center justify-center shrink-0" style="background:${escapeHtml(f.color)}">${escapeHtml(getInitials(f.name))}</span>
-                  <span class="text-sm font-medium text-[#292421]">${escapeHtml(f.name)}</span>
+                <div class="flex items-center justify-between gap-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-7 h-7 rounded-full text-white text-xs font-semibold flex items-center justify-center shrink-0" style="background:${escapeHtml(f.color)}">${escapeHtml(getInitials(f.name))}</span>
+                    <span class="text-sm font-medium text-[#292421] truncate">${escapeHtml(f.name)}</span>
+                  </div>
+                  <span class="text-base shrink-0">${emoji}</span>
                 </div>`;
             }).join('')}</div>`
-          : '<p class="text-xs text-[#8A7F76]">No likes yet.</p>';
+          : '<p class="text-xs text-[#8A7F76]">No reactions yet.</p>';
 
         const repliesHtml = replies.length
           ? `<div class="space-y-2.5">${replies.map(r => {
@@ -3325,7 +3589,7 @@
 
         document.getElementById('activityModalBody').innerHTML = `
           <div>
-            <h3 class="text-xs font-semibold uppercase tracking-wider text-[#8A7F76] mb-2.5">Liked by (${likes.length})</h3>
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-[#8A7F76] mb-2.5">Reactions (${reactions.length})</h3>
             ${likesHtml}
           </div>
           <div class="pt-4 border-t border-[#EFE9DF]">
@@ -4244,8 +4508,8 @@
             if (existing && existing.authorId && existing.authorId !== state.currentFriendId) {
               sendPushToFriends(
                 [existing.authorId],
-                `${getFriend(state.currentFriendId).name} edited your memory`,
-                existing.title || `Memory on ${formatEntryDate(existing.date)}`
+                `✏️ ${getFriend(state.currentFriendId).name} updated your memory`,
+                existing.title ? `"${existing.title}"` : `${formatEntryDate(existing.date)} memory`
               );
             }
             showToast('Memory updated!', 'success');
@@ -4266,8 +4530,8 @@
             });
             sendPushToFriends(
               state.friends.map(f => f.id),
-              `${getFriend(state.currentFriendId).name} posted a new memory`,
-              title || `Memory on ${formatEntryDate(date)}`
+              `✨ ${getFriend(state.currentFriendId).name} shared a memory`,
+              title ? `"${title}"` : (body ? body.slice(0, 85) : `${formatEntryDate(date)} memory`)
             );
             showToast('New memory added!', 'success');
           }
@@ -4320,12 +4584,12 @@
             if (entry) {
               setEntryReaction(entry, state.currentFriendId, emoji);
               entry.updatedAt = Date.now();
-              openReactionPickerEntryId = null;
+              openReactionPickerKey = null;
               if (entry.reactions && entry.reactions[state.currentFriendId] && entry.authorId !== state.currentFriendId) {
                 sendPushToFriends(
                   [entry.authorId],
-                  `${getFriend(state.currentFriendId).name} reacted ${emoji}`,
-                  entry.title ? `On "${entry.title}"` : `On your memory (${formatEntryDate(entry.date)})`
+                  `${emoji} ${getFriend(state.currentFriendId).name} reacted`,
+                  entry.title ? `to "${entry.title}"` : `to your ${formatEntryDate(entry.date)} memory`
                 );
               }
               saveState(true);
@@ -4338,9 +4602,88 @@
           if (toggleReactPickerBtn) {
             e.stopPropagation();
             if (!ensureProfile()) return;
-            const eid = toggleReactPickerBtn.getAttribute('data-toggle-reaction-picker');
-            openReactionPickerEntryId = openReactionPickerEntryId === eid ? null : eid;
+            const key = 'entry:' + toggleReactPickerBtn.getAttribute('data-toggle-reaction-picker');
+            openReactionPickerKey = openReactionPickerKey === key ? null : key;
             renderApp();
+            return;
+          }
+
+          const toggleCommentReactBtn = e.target.closest('[data-toggle-comment-reaction-picker]');
+          if (toggleCommentReactBtn) {
+            e.stopPropagation();
+            if (!ensureProfile()) return;
+            const cid = toggleCommentReactBtn.getAttribute('data-toggle-comment-reaction-picker');
+            const eid = toggleCommentReactBtn.getAttribute('data-entry-id');
+            const key = 'comment:' + eid + ':' + cid;
+            openReactionPickerKey = openReactionPickerKey === key ? null : key;
+            renderApp();
+            return;
+          }
+
+          const pickCommentReactBtn = e.target.closest('[data-pick-comment-reaction]');
+          if (pickCommentReactBtn) {
+            e.stopPropagation();
+            if (!ensureProfile()) return;
+            const cid = pickCommentReactBtn.getAttribute('data-pick-comment-reaction');
+            const eid = pickCommentReactBtn.getAttribute('data-entry-id');
+            const emoji = pickCommentReactBtn.getAttribute('data-emoji');
+            const entry = state.entries.find(x => x.id === eid);
+            const comment = entry && Array.isArray(entry.comments) ? entry.comments.find(c => c.id === cid) : null;
+            if (comment) {
+              setEntryReaction(comment, state.currentFriendId, emoji);
+              entry.updatedAt = Date.now();
+              openReactionPickerKey = null;
+              if (comment.reactions && comment.reactions[state.currentFriendId] && comment.authorId !== state.currentFriendId) {
+                sendPushToFriends(
+                  [comment.authorId],
+                  `${emoji} ${getFriend(state.currentFriendId).name} reacted to your comment`,
+                  `"${(comment.text || '').slice(0, 75)}"`
+                );
+              }
+              saveState(true);
+              renderApp();
+            }
+            return;
+          }
+
+          const toggleReplyReactBtn = e.target.closest('[data-toggle-reply-reaction-picker]');
+          if (toggleReplyReactBtn) {
+            e.stopPropagation();
+            if (!ensureProfile()) return;
+            const rid = toggleReplyReactBtn.getAttribute('data-toggle-reply-reaction-picker');
+            const cid = toggleReplyReactBtn.getAttribute('data-comment-id');
+            const eid = toggleReplyReactBtn.getAttribute('data-entry-id');
+            const key = 'reply:' + eid + ':' + cid + ':' + rid;
+            openReactionPickerKey = openReactionPickerKey === key ? null : key;
+            renderApp();
+            return;
+          }
+
+          const pickReplyReactBtn = e.target.closest('[data-pick-reply-reaction]');
+          if (pickReplyReactBtn) {
+            e.stopPropagation();
+            if (!ensureProfile()) return;
+            const rid = pickReplyReactBtn.getAttribute('data-pick-reply-reaction');
+            const cid = pickReplyReactBtn.getAttribute('data-comment-id');
+            const eid = pickReplyReactBtn.getAttribute('data-entry-id');
+            const emoji = pickReplyReactBtn.getAttribute('data-emoji');
+            const entry = state.entries.find(x => x.id === eid);
+            const comment = entry && Array.isArray(entry.comments) ? entry.comments.find(c => c.id === cid) : null;
+            const reply = comment && Array.isArray(comment.replies) ? comment.replies.find(r => r.id === rid) : null;
+            if (reply) {
+              setEntryReaction(reply, state.currentFriendId, emoji);
+              entry.updatedAt = Date.now();
+              openReactionPickerKey = null;
+              if (reply.reactions && reply.reactions[state.currentFriendId] && reply.authorId !== state.currentFriendId) {
+                sendPushToFriends(
+                  [reply.authorId],
+                  `${emoji} ${getFriend(state.currentFriendId).name} reacted to your reply`,
+                  `"${(reply.text || '').slice(0, 75)}"`
+                );
+              }
+              saveState(true);
+              renderApp();
+            }
             return;
           }
 
@@ -4512,7 +4855,7 @@
             if (comment) {
               openCommentOrReplyActivity(
                 `Comment by ${getFriend(comment.authorId).name}`,
-                getValidLikes(comment.likes),
+                getValidReactions(comment),
                 Array.isArray(comment.replies) ? comment.replies : []
               );
             }
@@ -4531,7 +4874,7 @@
               const subReplies = (comment.replies || []).filter(sr => sr.replyToReplyId === rid);
               openCommentOrReplyActivity(
                 `Reply by ${getFriend(reply.authorId).name}`,
-                getValidLikes(reply.likes),
+                getValidReactions(reply),
                 subReplies
               );
             }
@@ -4632,8 +4975,8 @@
               expandedReplies[cid] = true;
               sendPushToFriends(
                 [comment.authorId, entry.authorId],
-                `${getFriend(state.currentFriendId).name} replied`,
-                text.slice(0, 90)
+                `↩️ ${getFriend(state.currentFriendId).name} replied`,
+                `"${text.slice(0, 85)}"`
               );
               saveState(true);
               renderApp();
@@ -4666,8 +5009,8 @@
           if (entry.authorId !== state.currentFriendId) {
             sendPushToFriends(
               [entry.authorId],
-              `${getFriend(state.currentFriendId).name} commented on your memory`,
-              text.slice(0, 90)
+              `💬 ${getFriend(state.currentFriendId).name} commented`,
+              `"${text.slice(0, 85)}"`
             );
           }
           saveState(true);
@@ -4809,8 +5152,8 @@
         });
 
         document.addEventListener('click', (e) => {
-          if (openReactionPickerEntryId && !e.target.closest('[data-reaction-wrap]')) {
-            openReactionPickerEntryId = null;
+          if (openReactionPickerKey && !e.target.closest('[data-reaction-wrap]')) {
+            openReactionPickerKey = null;
             renderApp();
           }
         });

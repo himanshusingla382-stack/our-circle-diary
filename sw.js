@@ -1,5 +1,5 @@
-const CACHE_NAME = 'our-circle-diary-v31';
-const APP_SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE_NAME = 'our-circle-diary-v32';
+const APP_SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './badge-96.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -49,7 +49,11 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(title, {
       body,
       icon: './icon-192.png',
-      badge: './icon-192.png',
+      badge: './badge-96.png',
+      vibrate: [80, 40, 80],
+      tag: 'our-circle-' + Date.now(),
+      renotify: true,
+      actions: [{ action: 'open', title: 'Open Diary' }],
       data: { url }
     })
   );
