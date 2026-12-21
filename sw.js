@@ -1,4 +1,4 @@
-const CACHE_NAME = 'our-circle-diary-v35';
+const CACHE_NAME = 'our-circle-diary-v36';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './badge-96.png'];
 
 self.addEventListener('install', (event) => {
@@ -46,15 +46,19 @@ self.addEventListener('push', (event) => {
   const url = (payload.data && payload.data.url) || './';
 
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body,
-      icon: './icon-192.png',
-      badge: './badge-96.png',
-      vibrate: [80, 40, 80],
-      tag: 'our-circle-' + Date.now(),
-      renotify: true,
-      actions: [{ action: 'open', title: 'Open Diary' }],
-      data: { url }
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      const isAppVisible = clientList.some((c) => c.visibilityState === 'visible');
+      if (isAppVisible) return;
+      return self.registration.showNotification(title, {
+        body,
+        icon: './icon-192.png',
+        badge: './badge-96.png',
+        vibrate: [80, 40, 80],
+        tag: 'our-circle-' + Date.now(),
+        renotify: true,
+        actions: [{ action: 'open', title: 'Open Diary' }],
+        data: { url }
+      });
     })
   );
 });

@@ -3513,7 +3513,10 @@
           });
         });
 
-        alerts.slice(0, 3).forEach(a => fireDeviceNotification(a.title, a.body));
+        // Avoid duplicate notifications when FCM push is active or the app is open in foreground
+        if (!isFcmPushConfigured() && document.visibilityState !== 'visible') {
+          alerts.slice(0, 3).forEach(a => fireDeviceNotification(a.title, a.body));
+        }
       }
 
       function getEditNotificationItems() {
