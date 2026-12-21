@@ -324,9 +324,48 @@
         <input type="hidden" id="entryIdInput" />
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label for="entryDateInput" class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E] mb-1.5">Date</label>
-            <input id="entryDateInput" type="date" min="1900-01-01" max="2100-12-31" required class="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E9E2D7] rounded-xl text-sm focus:outline-none focus:bg-white focus:border-[#C86D51]" />
+          <div class="relative" id="entryDateWrapper">
+            <label for="entryDatePickerBtn" class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E] mb-1.5">Date</label>
+            <input id="entryDateInput" type="hidden" required />
+            <button id="entryDatePickerBtn" type="button" class="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E9E2D7] hover:border-[#C86D51] rounded-xl text-sm text-[#292421] flex items-center justify-between gap-2 transition-colors text-left">
+              <span class="inline-flex items-center gap-2 min-w-0">
+                <i data-lucide="calendar-days" class="w-4 h-4 text-[#C86D51] shrink-0"></i>
+                <span id="entryDatePickerLabel" class="truncate">Select date</span>
+              </span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-[#8A7F76] shrink-0"></i>
+            </button>
+
+            <!-- Color-Coded Entry Date Calendar Popover -->
+            <div id="entryDatePopover" class="hidden mt-2 w-full sm:absolute sm:left-0 sm:top-full sm:mt-1.5 sm:w-80 bg-white rounded-2xl border border-[#E9E2D7] shadow-2xl p-3.5 sm:p-4 z-[60] animate-fade-up">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <button id="entryCalPrevMonthBtn" type="button" class="p-1.5 rounded-full hover:bg-[#FAF7F2] text-[#574F49]" aria-label="Previous month">
+                  <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                </button>
+                <div class="flex items-center gap-1.5">
+                  <select id="entryCalMonthSelect" aria-label="Month" class="px-2 py-1 bg-[#FAF7F2] border border-[#E9E2D7] rounded-lg text-xs font-semibold text-[#292421] focus:outline-none focus:border-[#C86D51]"></select>
+                  <select id="entryCalYearSelect" aria-label="Year" class="px-2 py-1 bg-[#FAF7F2] border border-[#E9E2D7] rounded-lg text-xs font-semibold text-[#292421] focus:outline-none focus:border-[#C86D51]"></select>
+                </div>
+                <button id="entryCalNextMonthBtn" type="button" class="p-1.5 rounded-full hover:bg-[#FAF7F2] text-[#574F49]" aria-label="Next month">
+                  <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+              </div>
+
+              <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold uppercase text-[#8A7F76] mb-1.5">
+                <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+              </div>
+              <div id="entryCalDaysGrid" class="grid grid-cols-7 gap-1"></div>
+
+              <div class="mt-3 pt-2.5 border-t border-[#F0EAE1] flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5 text-[10px] text-[#6E655E]">
+                  <span>Posts:</span>
+                  <span class="inline-flex items-center gap-0.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#FAF7F2] border border-[#E9E2D7]"></span>0</span>
+                  <span class="inline-flex items-center gap-0.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#F7DDD3]"></span>1</span>
+                  <span class="inline-flex items-center gap-0.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#E5A38C]"></span>2</span>
+                  <span class="inline-flex items-center gap-0.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#C86D51]"></span>3+</span>
+                </div>
+                <button id="entryCalTodayBtn" type="button" class="text-[11px] font-medium text-[#C86D51] hover:underline">Today</button>
+              </div>
+            </div>
           </div>
           <div>
             <label for="entryLocationInput" class="block text-xs font-semibold uppercase tracking-wide text-[#6E655E] mb-1.5">Location (optional)</label>
@@ -1356,10 +1395,10 @@
                   <div class="flex items-center gap-2 flex-wrap">
                     <span class="text-sm font-semibold text-[#292421]">${escapeHtml(author.name)}</span>
                     <span class="text-xs text-[#8A7F76]">&bull;</span>
-                    <span class="text-xs font-medium text-[#C86D51] inline-flex items-center gap-1">
-                      <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                    <button type="button" data-filter-by-date="${escapeHtml(entry.date)}" title="Filter memories on this date" class="text-[11px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1 transition-colors ${getDateHeatmapBadgeClass(entry.date)}">
+                      <i data-lucide="calendar" class="w-3 h-3"></i>
                       ${escapeHtml(formatEntryDate(entry.date))}
-                    </span>
+                    </button>
                   </div>
                   <div class="flex items-center gap-x-2 gap-y-0.5 flex-wrap mt-0.5 text-xs text-[#6E655E]">
                     ${entry.location ? `<span class="inline-flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3"></i>${escapeHtml(entry.location)}</span>` : ''}
@@ -1622,9 +1661,12 @@
           draftPhotos = [];
         }
 
+        setEntryDateValue(document.getElementById('entryDateInput').value || todayISO());
+        document.getElementById('entryDatePopover').classList.add('hidden');
         updateBodyCharCount();
         renderDraftPhotos();
         modal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
         document.getElementById('entryTitleInput').focus();
       }
 
@@ -1635,6 +1677,7 @@
 
       function closeEntryModal() {
         document.getElementById('entryModal').classList.add('hidden');
+        document.getElementById('entryDatePopover').classList.add('hidden');
         document.getElementById('photoFileInput').value = '';
       }
 
@@ -2056,17 +2099,28 @@
         return counts;
       }
 
-      function renderCalendarHeatmap() {
-        const monthSel = document.getElementById('calMonthSelect');
-        const yearSel = document.getElementById('calYearSelect');
-        if (!monthSel || !yearSel) return;
+      function getDateHeatmapBadgeClass(isoDate) {
+        const count = getDatePostCounts()[isoDate] || 0;
+        if (count >= 3) return 'bg-[#C86D51] text-white hover:bg-[#B15B41]';
+        if (count === 2) return 'bg-[#E5A38C] text-[#4A1C10] hover:bg-[#DE9379]';
+        if (count === 1) return 'bg-[#F7DDD3] text-[#7C3420] hover:bg-[#F2CEBF]';
+        return 'bg-[#FAF7F2] text-[#6E655E] border border-[#E9E2D7] hover:bg-[#F1EAE0]';
+      }
+
+      let entryCalViewYear = new Date().getFullYear();
+      let entryCalViewMonth = new Date().getMonth();
+
+      function renderHeatmapGrid({ monthSelId, yearSelId, gridId, viewYear, viewMonth, selectedIso, dataAttr }) {
+        const monthSel = document.getElementById(monthSelId);
+        const yearSel = document.getElementById(yearSelId);
+        const gridEl = document.getElementById(gridId);
+        if (!monthSel || !yearSel || !gridEl) return;
 
         if (!monthSel.options.length) {
           monthSel.innerHTML = MONTH_NAMES.map((m, idx) => `<option value="${idx}">${m}</option>`).join('');
         }
-        monthSel.value = String(calViewMonth);
+        monthSel.value = String(viewMonth);
 
-        // Populate realistic years 1900-2100 once
         if (!yearSel.options.length) {
           let yHtml = '';
           for (let y = 2100; y >= 1900; y--) {
@@ -2074,11 +2128,11 @@
           }
           yearSel.innerHTML = yHtml;
         }
-        yearSel.value = String(Math.max(1900, Math.min(2100, calViewYear)));
+        yearSel.value = String(Math.max(1900, Math.min(2100, viewYear)));
 
         const counts = getDatePostCounts();
-        const firstDay = new Date(calViewYear, calViewMonth, 1).getDay();
-        const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+        const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+        const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
         const todayStr = todayISO();
 
         let cells = '';
@@ -2086,9 +2140,9 @@
           cells += '<div></div>';
         }
         for (let day = 1; day <= daysInMonth; day++) {
-          const iso = `${calViewYear}-${String(calViewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const iso = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
           const count = counts[iso] || 0;
-          const isSelected = filterDate === iso;
+          const isSelected = selectedIso === iso;
           const isToday = todayStr === iso;
 
           let bgClass = 'bg-[#FAF7F2] text-[#6E655E] hover:bg-[#F1EAE0]';
@@ -2101,13 +2155,49 @@
             : (isToday ? 'ring-1 ring-[#C86D51]' : '');
 
           cells += `
-            <button type="button" data-cal-date="${iso}" title="${count} ${count === 1 ? 'memory' : 'memories'} on ${iso}" class="relative h-9 rounded-xl text-xs flex flex-col items-center justify-center transition-all ${bgClass} ${ringClass}">
+            <button type="button" ${dataAttr}="${iso}" title="${count} ${count === 1 ? 'memory' : 'memories'} on ${iso}" class="relative h-9 rounded-xl text-xs flex flex-col items-center justify-center transition-all ${bgClass} ${ringClass}">
               <span>${day}</span>
               ${count > 0 ? `<span class="text-[9px] leading-none opacity-85">${count}</span>` : ''}
             </button>
           `;
         }
-        document.getElementById('calDaysGrid').innerHTML = cells;
+        gridEl.innerHTML = cells;
+      }
+
+      function renderCalendarHeatmap() {
+        renderHeatmapGrid({
+          monthSelId: 'calMonthSelect',
+          yearSelId: 'calYearSelect',
+          gridId: 'calDaysGrid',
+          viewYear: calViewYear,
+          viewMonth: calViewMonth,
+          selectedIso: filterDate,
+          dataAttr: 'data-cal-date'
+        });
+      }
+
+      function setEntryDateValue(iso) {
+        const cleanIso = iso || todayISO();
+        document.getElementById('entryDateInput').value = cleanIso;
+        document.getElementById('entryDatePickerLabel').textContent = formatEntryDate(cleanIso);
+        const parts = cleanIso.split('-').map(Number);
+        if (parts.length === 3 && parts[0] >= 1900 && parts[0] <= 2100) {
+          entryCalViewYear = parts[0];
+          entryCalViewMonth = parts[1] - 1;
+        }
+        renderEntryDateHeatmap();
+      }
+
+      function renderEntryDateHeatmap() {
+        renderHeatmapGrid({
+          monthSelId: 'entryCalMonthSelect',
+          yearSelId: 'entryCalYearSelect',
+          gridId: 'entryCalDaysGrid',
+          viewYear: entryCalViewYear,
+          viewMonth: entryCalViewMonth,
+          selectedIso: document.getElementById('entryDateInput').value || todayISO(),
+          dataAttr: 'data-entry-cal-date'
+        });
       }
 
       const LAST_SEEN_EDIT_KEY = 'our_circle_last_seen_edit_at';
@@ -3013,6 +3103,61 @@
           calPopover.classList.add('hidden');
           renderApp();
         });
+
+        // Entry Modal Color-Coded Date Picker
+        const entryDatePopover = document.getElementById('entryDatePopover');
+        document.getElementById('entryDatePickerBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const currentVal = document.getElementById('entryDateInput').value || todayISO();
+          const parts = currentVal.split('-').map(Number);
+          if (parts.length === 3 && parts[0] >= 1900 && parts[0] <= 2100) {
+            entryCalViewYear = parts[0];
+            entryCalViewMonth = parts[1] - 1;
+          }
+          renderEntryDateHeatmap();
+          entryDatePopover.classList.toggle('hidden');
+          if (window.lucide) window.lucide.createIcons();
+        });
+        document.addEventListener('click', (e) => {
+          const wrap = document.getElementById('entryDateWrapper');
+          if (wrap && !wrap.contains(e.target)) {
+            entryDatePopover.classList.add('hidden');
+          }
+        });
+        document.getElementById('entryCalPrevMonthBtn').addEventListener('click', () => {
+          if (entryCalViewMonth === 0) {
+            if (entryCalViewYear > 1900) { entryCalViewYear--; entryCalViewMonth = 11; }
+          } else {
+            entryCalViewMonth--;
+          }
+          renderEntryDateHeatmap();
+        });
+        document.getElementById('entryCalNextMonthBtn').addEventListener('click', () => {
+          if (entryCalViewMonth === 11) {
+            if (entryCalViewYear < 2100) { entryCalViewYear++; entryCalViewMonth = 0; }
+          } else {
+            entryCalViewMonth++;
+          }
+          renderEntryDateHeatmap();
+        });
+        document.getElementById('entryCalMonthSelect').addEventListener('change', (e) => {
+          entryCalViewMonth = Number(e.target.value);
+          renderEntryDateHeatmap();
+        });
+        document.getElementById('entryCalYearSelect').addEventListener('change', (e) => {
+          entryCalViewYear = Math.max(1900, Math.min(2100, Number(e.target.value)));
+          renderEntryDateHeatmap();
+        });
+        document.getElementById('entryCalDaysGrid').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-entry-cal-date]');
+          if (!btn) return;
+          setEntryDateValue(btn.getAttribute('data-entry-cal-date'));
+          entryDatePopover.classList.add('hidden');
+        });
+        document.getElementById('entryCalTodayBtn').addEventListener('click', () => {
+          setEntryDateValue(todayISO());
+          entryDatePopover.classList.add('hidden');
+        });
         document.getElementById('clearDateFilterBtn').addEventListener('click', () => {
           filterDate = '';
           calPopover.classList.add('hidden');
@@ -3221,6 +3366,13 @@
         // Delegated Entry Actions (Timeline & Gallery)
         const mainEl = document.querySelector('main');
         mainEl.addEventListener('click', (e) => {
+          const dateBadgeBtn = e.target.closest('[data-filter-by-date]');
+          if (dateBadgeBtn) {
+            const targetDate = dateBadgeBtn.getAttribute('data-filter-by-date');
+            filterDate = filterDate === targetDate ? '' : targetDate;
+            renderApp();
+            return;
+          }
           const histBtn = e.target.closest('[data-open-edit-history]');
           if (histBtn) {
             openEditHistoryModal(histBtn.getAttribute('data-open-edit-history'));
