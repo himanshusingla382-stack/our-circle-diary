@@ -140,6 +140,21 @@
     html.dark .bg-\[\#E5A38C\] { background-color: #8A4732 !important; color: #FFF5F0 !important; }
     html.dark .bg-\[\#C86D51\] { background-color: #C86D51 !important; color: #FFFFFF !important; }
     html.dark .ring-\[\#292421\] { --tw-ring-color: #F3EDE6 !important; }
+
+    /* Prevent background scroll-bleed & click-through whenever any modal or popup is open */
+    html.modal-scroll-locked,
+    body.modal-scroll-locked {
+      overflow: hidden !important;
+      overscroll-behavior: none !important;
+    }
+    body.modal-scroll-locked main {
+      pointer-events: none !important;
+    }
+    .modal-overlay-root,
+    .modal-overlay-root * {
+      overscroll-behavior: contain;
+      pointer-events: auto;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -2113,7 +2128,7 @@
             ${(entry.title || entry.body) ? `
             <div class="mt-3.5">
               ${entry.title ? `<div class="flex items-center gap-2 mb-1.5"><h3 class="font-serif-title text-xl font-semibold text-[#292421] leading-snug">${escapeHtml(entry.title)}</h3></div>` : ''}
-              ${entry.body ? `<p class="text-sm sm:text-[15px] text-[#3F3833] leading-relaxed whitespace-pre-line break-words">${escapeHtml(entry.body)}</p>` : ''}
+              ${entry.body ? `<p class="diary-story-body text-sm sm:text-[15px] text-[#3F3833] leading-relaxed whitespace-pre-line break-words">${escapeHtml(entry.body)}</p>` : ''}
             </div>
             ` : ''}
 
@@ -2250,15 +2265,10 @@
         renderEditNotifications();
         document.getElementById('sortToggleLabel').textContent = sortOrder === 'desc' ? 'Newest' : 'Oldest';
 
-        const viewTimelineBtn = document.getElementById('viewTimelineBtn');
-        const viewGalleryBtn = document.getElementById('viewGalleryBtn');
-        if (viewMode === 'timeline') {
-          viewTimelineBtn.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition-all bg-white text-[#292421] shadow-xs';
-          viewGalleryBtn.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition-all text-[#6E655E] hover:text-[#292421]';
-        } else {
-          viewGalleryBtn.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition-all bg-white text-[#292421] shadow-xs';
-          viewTimelineBtn.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition-all text-[#6E655E] hover:text-[#292421]';
-        }
+        const activeBtnCls = 'px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition-all bg-white text-[#292421] shadow-xs';
+        const idleBtnCls = 'px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition-all text-[#6E655E] hover:text-[#292421]';
+        document.getElementById('viewTimelineBtn').className = viewMode === 'timeline' ? activeBtnCls : idleBtnCls;
+        document.getElementById('viewGalleryBtn').className = viewMode === 'gallery' ? activeBtnCls : idleBtnCls;
 
         if (!filtered.length) {
           timelineEl.classList.add('hidden');
@@ -4738,6 +4748,8 @@
           viewMode = 'gallery';
           renderApp();
         });
+
+
         document.getElementById('resetFiltersBtn').addEventListener('click', () => {
           searchQuery = '';
           filterFriend = 'all';
@@ -5806,9 +5818,106 @@
         });
       }
 
+      // Global Modal & Popup Background Scroll-Lock (prevents background scroll & click-through on mobile & desktop)
+      const LOCKED_OVERLAY_IDS = [
+        'onboardingModal',
+        'entryModal',
+        'editProfileModal',
+        'deleteAccountModal',
+        'renameDiaryModal',
+        'editHistoryModal',
+        'exportModal',
+        'activityModal',
+        'deleteModal',
+        'syncModal',
+        'photoEditorModal',
+        'lightboxModal',
+        'installAppModal',
+        'fullEmojiPickerModal',
+        'editNotifPopover',
+        'calendarPopover',
+        'friendFilterPopover',
+        'friendDropdown'
+      ];
+      let isBackgroundScrollLocked = false;
+
+      function getOpenOverlayEl() {
+        for (let i = LOCKED_OVERLAY_IDS.length - 1; i >= 0; i--) {
+          const el = document.getElementById(LOCKED_OVERLAY_IDS[i]);
+          if (el && !el.classList.contains('hidden')) return el;
+        }
+        return null;
+      }
+
+      function syncBackgroundScrollLock() {
+        const anyOpen = Boolean(getOpenOverlayEl());
+        if (anyOpen && !isBackgroundScrollLocked) {
+          document.documentElement.classList.add('modal-scroll-locked');
+          document.body.classList.add('modal-scroll-locked');
+          isBackgroundScrollLocked = true;
+        } else if (!anyOpen && isBackgroundScrollLocked) {
+          document.documentElement.classList.remove('modal-scroll-locked');
+          document.body.classList.remove('modal-scroll-locked');
+          isBackgroundScrollLocked = false;
+        }
+      }
+
+      function hasScrollableAncestorInside(target, boundary) {
+        let node = target;
+        while (node && node !== boundary && node !== document.body) {
+          const style = window.getComputedStyle(node);
+          const overflowY = style.overflowY;
+          if ((overflowY === 'auto' || overflowY === 'scroll') && node.scrollHeight > node.clientHeight + 1) {
+            return true;
+          }
+          node = node.parentElement;
+        }
+        if (boundary) {
+          const bStyle = window.getComputedStyle(boundary);
+          if ((bStyle.overflowY === 'auto' || bStyle.overflowY === 'scroll') && boundary.scrollHeight > boundary.clientHeight + 1) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function initModalScrollLockObserver() {
+        const observer = new MutationObserver(syncBackgroundScrollLock);
+        LOCKED_OVERLAY_IDS.forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.classList.add('modal-overlay-root');
+          observer.observe(el, { attributes: true, attributeFilter: ['class'] });
+        });
+
+        // Block mobile touch-scroll and mouse-wheel bleed to background page whenever any modal/popup is open
+        document.addEventListener('touchmove', (e) => {
+          if (!isBackgroundScrollLocked) return;
+          const activeOverlay = LOCKED_OVERLAY_IDS
+            .map(id => document.getElementById(id))
+            .find(el => el && !el.classList.contains('hidden') && el.contains(e.target));
+          if (!activeOverlay || !hasScrollableAncestorInside(e.target, activeOverlay)) {
+            e.preventDefault();
+          }
+        }, { passive: false });
+
+        document.addEventListener('wheel', (e) => {
+          if (!isBackgroundScrollLocked) return;
+          const activeOverlay = LOCKED_OVERLAY_IDS
+            .map(id => document.getElementById(id))
+            .find(el => el && !el.classList.contains('hidden') && el.contains(e.target));
+          if (!activeOverlay || !hasScrollableAncestorInside(e.target, activeOverlay)) {
+            e.preventDefault();
+          }
+        }, { passive: false });
+
+        syncBackgroundScrollLock();
+      }
+
       // Initialize
       applyTheme(localStorage.getItem(THEME_STORAGE_KEY) || 'light');
       bindEvents();
+      initModalScrollLockObserver();
       renderApp();
       clearDeviceNotifications();
       window.addEventListener('focus', clearDeviceNotifications);
